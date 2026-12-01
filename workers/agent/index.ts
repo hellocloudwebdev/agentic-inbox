@@ -2,7 +2,8 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
 
-import { AIChatAgent } from "@cloudflare/ai-chat";
+import { AIChatAgent, type ChatResponseResult } from "@cloudflare/ai-chat";
+import { buildChatModelContext } from "../lib/llm/chat-context";
 import {
 	streamText,
 	generateText,
@@ -396,6 +397,9 @@ async function loadEmailAutomationSettings(env: Env, mailboxId: string): Promise
 // SEND_EMAIL binding shape and the AIChatAgent constraint.  The actual env
 // is fully typed inside the tools via the closure.
 export class EmailAgent extends AIChatAgent<any> {
+	// Keep the Durable Object transcript bounded as chat usage grows.
+	maxPersistedMessages = 120;
+
 	async onChatMessage(onFinish: any) {
 		const env = this.env as Env;
 		const mailboxId = mailboxIdFromAgentName(this.name);
@@ -410,13 +414,41 @@ export class EmailAgent extends AIChatAgent<any> {
 		const result = streamText({
 			model: await resolveRole(env, "chat"),
 			system: systemPrompt,
-			messages: await convertToModelMessages(this.messages),
+			messages: await convertToModelMessages(buildChatModelContext(this.messages)),
 			tools,
 			stopWhen: stepCountIs(5),
 			onFinish,
 		});
 
 		return result.toUIMessageStreamResponse();
+	}
+
+	/**
+	 * AIChatAgent normally persists the final assistant message before invoking
+	 * this hook. Keep a defensive repair here for a stream that reaches the
+	 * provider/client but is absent from the Durable Object transcript.
+	 */
+	protected override async onChatResponse(result: ChatResponseResult): Promise<void> {
+		const message = result.message;
+		let stored = this.messages.some((item) => item.id === message.id);
+		if (!stored && message.role === "assistant" && message.parts.length > 0) {
+			await this.persistMessages([...this.messages, message]);
+			stored = this.messages.some((item) => item.id === message.id);
+			console.warn("Restored completed assistant message missing from durable chat history.", {
+				requestId: result.requestId,
+				status: result.status,
+			});
+		}
+		const textChars = message.parts.reduce((total, part) =>
+			part.type === "text" ? total + part.text.length : total, 0);
+		console.info("Agent chat turn settled.", {
+			requestId: result.requestId,
+			status: result.status,
+			continuation: result.continuation,
+			assistantMessageStored: stored,
+			partCount: message.parts.length,
+			textChars,
+		});
 	}
 
 	/**
