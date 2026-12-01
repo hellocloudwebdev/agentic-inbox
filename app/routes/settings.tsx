@@ -10,6 +10,7 @@ import { useMailbox, useUpdateMailbox } from "~/queries/mailboxes";
 import { AiConfiguration, type AiConfigurationHandle } from "~/components/settings/AiConfiguration";
 import McpKeyManagement from "~/components/settings/McpKeyManagement";
 import { PremiumToggle } from "~/components/settings/PremiumToggle";
+import api from "~/services/api";
 
 const PROMPT_PLACEHOLDER = `The built-in email-agent instructions are always active. Add extra rules for this mailbox here. These instructions extend the defaults rather than replacing them.`;
 type AiEmailSettings = {
@@ -25,6 +26,27 @@ const DEFAULT_AI_EMAIL: AiEmailSettings = {
   allowChatSendReplies: false,
   allowMcpSendNewEmails: false,
   allowMcpSendReplies: false,
+};
+
+type NotificationSettings = {
+  recipientEmail: string;
+  notifyOnNewEmail: boolean;
+  notifyOnSentThreadReply: boolean;
+  dailyDigestEnabled: boolean;
+  dailyDigestTime: string;
+  timezone: string;
+  followUpRemindersEnabled: boolean;
+  followUpAfterDays: number;
+};
+const DEFAULT_NOTIFICATIONS: NotificationSettings = {
+  recipientEmail: "",
+  notifyOnNewEmail: true,
+  notifyOnSentThreadReply: true,
+  dailyDigestEnabled: false,
+  dailyDigestTime: "09:00",
+  timezone: "Asia/Kolkata",
+  followUpRemindersEnabled: false,
+  followUpAfterDays: 3,
 };
 
 function PermissionToggle({ title, description, checked, onChange }: {
@@ -51,7 +73,17 @@ export default function SettingsRoute() {
   const [displayName, setDisplayName] = useState("");
   const [agentPrompt, setAgentPrompt] = useState("");
   const [aiEmail, setAiEmail] = useState<AiEmailSettings>(DEFAULT_AI_EMAIL);
+  const [notifications, setNotifications] = useState<NotificationSettings>(DEFAULT_NOTIFICATIONS);
+  const [defaultNotificationEmail, setDefaultNotificationEmail] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void api.getConfig().then(({ notificationEmail }) => {
+      if (active) setDefaultNotificationEmail(notificationEmail || "");
+    }).catch((error) => console.warn("Could not load default notification address:", error));
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (!mailbox) return;
@@ -65,7 +97,18 @@ export default function SettingsRoute() {
       allowMcpSendNewEmails: savedPermissions.allowMcpSendNewEmails ?? savedPermissions.allowMcpSend ?? false,
       allowMcpSendReplies: savedPermissions.allowMcpSendReplies ?? savedPermissions.allowMcpSend ?? false,
     });
-  }, [mailbox]);
+    const savedNotifications = (mailbox.settings?.notifications ?? {}) as Partial<NotificationSettings>;
+    setNotifications({
+      recipientEmail: savedNotifications.recipientEmail || defaultNotificationEmail,
+      notifyOnNewEmail: savedNotifications.notifyOnNewEmail ?? true,
+      notifyOnSentThreadReply: savedNotifications.notifyOnSentThreadReply ?? true,
+      dailyDigestEnabled: savedNotifications.dailyDigestEnabled ?? false,
+      dailyDigestTime: savedNotifications.dailyDigestTime || "09:00",
+      timezone: savedNotifications.timezone || "Asia/Kolkata",
+      followUpRemindersEnabled: savedNotifications.followUpRemindersEnabled ?? false,
+      followUpAfterDays: savedNotifications.followUpAfterDays ?? 3,
+    });
+  }, [mailbox, defaultNotificationEmail]);
 
   const handleSave = async () => {
     if (!mailbox || !mailboxId || isSaving) return;
@@ -75,6 +118,11 @@ export default function SettingsRoute() {
       fromName: displayName.trim(),
       agentSystemPrompt: agentPrompt.trim() || undefined,
       aiEmail,
+      notifications: {
+        ...notifications,
+        recipientEmail: notifications.recipientEmail.trim(),
+        timezone: notifications.timezone || "Asia/Kolkata",
+      },
     };
 
     const [mailboxResult, aiResult] = await Promise.allSettled([
@@ -140,6 +188,85 @@ export default function SettingsRoute() {
 
         <section className="space-y-4">
           <div>
+            <h2 className="text-base font-semibold text-slate-900">Personal email notifications</h2>
+            <p className="mt-1 text-xs text-slate-600">Agentic Inbox can notify your personal inbox when mail arrives, send scheduled summaries, and remind you about unanswered messages.</p>
+          </div>
+          <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-3">
+            <Input
+              label="Send notifications to"
+              type="email"
+              value={notifications.recipientEmail}
+              onChange={(event) => setNotifications((old) => ({ ...old, recipientEmail: event.target.value }))}
+              placeholder={defaultNotificationEmail || "you@example.com"}
+            />
+            <PermissionToggle
+              title="New incoming email alerts"
+              description="Email you when a new message arrives in this mailbox."
+              checked={notifications.notifyOnNewEmail}
+              onChange={(value) => setNotifications((old) => ({ ...old, notifyOnNewEmail: value }))}
+            />
+            <PermissionToggle
+              title="Replies to emails you sent"
+              description="Send a separate alert when someone replies to a thread that contains one of your sent messages."
+              checked={notifications.notifyOnSentThreadReply}
+              onChange={(value) => setNotifications((old) => ({ ...old, notifyOnSentThreadReply: value }))}
+            />
+          </div>
+        </section>
+
+        <section className="space-y-4">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">Scheduled automations</h2>
+            <p className="mt-1 text-xs text-slate-600">Schedules are saved per mailbox. The Worker checks them every 15 minutes and uses Asia/Kolkata time by default.</p>
+          </div>
+          <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-3">
+            <PermissionToggle
+              title="Daily inbox digest"
+              description="Send one email summary of new messages at the selected time."
+              checked={notifications.dailyDigestEnabled}
+              onChange={(value) => setNotifications((old) => ({ ...old, dailyDigestEnabled: value }))}
+            />
+            <div className="flex items-center justify-between gap-4 rounded-lg border border-slate-200 p-3">
+              <span className="min-w-0">
+                <span className="block text-xs font-medium text-slate-900">Digest time (IST)</span>
+                <span className="mt-1 block text-[11px] text-slate-600">Choose a 15-minute interval.</span>
+              </span>
+              <input
+                type="time"
+                step={900}
+                value={notifications.dailyDigestTime}
+                onChange={(event) => setNotifications((old) => ({ ...old, dailyDigestTime: event.target.value }))}
+                className="rounded-md border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-900"
+                aria-label="Daily digest time in India Standard Time"
+              />
+            </div>
+            <PermissionToggle
+              title="Unanswered email follow-up reminders"
+              description="Once a day, find sent emails with no reply and send you a reminder. Each sent message is reminded once."
+              checked={notifications.followUpRemindersEnabled}
+              onChange={(value) => setNotifications((old) => ({ ...old, followUpRemindersEnabled: value }))}
+            />
+            <div className="flex items-center justify-between gap-4 rounded-lg border border-slate-200 p-3">
+              <span className="min-w-0">
+                <span className="block text-xs font-medium text-slate-900">Remind after</span>
+                <span className="mt-1 block text-[11px] text-slate-600">Number of days without a reply (1–30).</span>
+              </span>
+              <input
+                type="number"
+                min={1}
+                max={30}
+                step={1}
+                value={notifications.followUpAfterDays}
+                onChange={(event) => setNotifications((old) => ({ ...old, followUpAfterDays: Math.max(1, Math.min(30, Number(event.target.value) || 3)) }))}
+                className="w-20 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-900"
+                aria-label="Follow-up reminder threshold in days"
+              />
+            </div>
+          </div>
+        </section>
+
+        <section className="space-y-4">
+          <div>
             <h2 className="text-base font-semibold text-slate-900">AI configuration</h2>
             <p className="mt-1 text-xs text-slate-600">Manage language model providers, API credentials, model routing, agent behaviour and reusable skills.</p>
           </div>
@@ -164,7 +291,7 @@ export default function SettingsRoute() {
         <div className="sticky bottom-0 flex justify-end border-t border-slate-200 bg-white/95 py-3 backdrop-blur">
           <Button variant="primary" onClick={() => void handleSave()} loading={isSaving}>Save all changes</Button>
         </div>
-        <p className="text-[11px] text-slate-600">Provider, skill, account, prompt and email-permission changes are saved together with one button. MCP key generation and revocation take effect immediately for security.</p>
+        <p className="text-[11px] text-slate-600">Provider, skill, account, prompt, email-permission, notification and schedule changes are saved together with one button. MCP key generation and revocation take effect immediately for security.</p>
       </div>
     </div>
   );
