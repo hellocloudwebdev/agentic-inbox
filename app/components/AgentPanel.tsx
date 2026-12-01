@@ -325,9 +325,12 @@ function AgentChatConnected({
 		? mailboxId
 		: `${mailboxId}::${activeConversationId}`;
 	const agent = useAgent({ agent: "EmailAgent", name: agentName });
-	const { messages, sendMessage, status, setMessages, stop } =
+	const { messages, sendMessage, status, setMessages, stop, error } =
 		useAgentChat({ agent });
 	const isStreaming = status === "streaming" || status === "submitted";
+	const safeChatError = error
+		? error.message.replace(/(bearer\\s+)[^\\s]+/gi, "$1[redacted]").slice(0, 280)
+		: null;
 
 	// The cleanup closes over the stop callback for this conversation. When
 	// agentName changes React runs it before the next effect, aborting the old
@@ -606,6 +609,14 @@ function AgentChatConnected({
 								</div>
 							</div>
 						)}
+					</div>
+				)}
+				{error && !isStreaming && (
+					<div role="alert" className="mx-1 mt-3 rounded-lg border border-kumo-error/30 bg-kumo-error/5 px-3 py-2 text-xs text-kumo-error">
+						<p className="font-medium">The AI request failed.</p>
+						<p className="mt-1 break-words">{safeChatError || "The provider ended the response unexpectedly."}</p>
+					<p className="mt-1 text-kumo-subtle">Check Settings → AI Configuration: verify the provider API key, API type, and selected model.</p>
+					<button type="button" className="mt-2 underline" onClick={() => void sendMessage({ text: "Please retry my previous request." })}>Retry</button>
 					</div>
 				)}
 			</div>
