@@ -1,4 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("../workers/email-sender", () => ({
+  sendEmail: vi.fn(),
+  SmtpDeliveryError: class SmtpDeliveryError extends Error {},
+}));
 import {
   findUnansweredSentMessages,
   isDigestScheduleDue,
