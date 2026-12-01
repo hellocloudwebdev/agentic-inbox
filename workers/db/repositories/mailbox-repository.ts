@@ -45,7 +45,7 @@ export const MailboxSettingsSchema = z
 			notifyOnNewEmail: z.boolean().optional(),
 			notifyOnSentThreadReply: z.boolean().optional(),
 			dailyDigestEnabled: z.boolean().optional(),
-			dailyDigestTime: z.string().regex(/^([01]\\d|2[0-3]):(00|15|30|45)$/).optional(),
+			dailyDigestTime: z.string().regex(/^([01]\d|2[0-3]):(00|15|30|45)$/).optional(),
 			timezone: z.string().max(80).optional(),
 			followUpRemindersEnabled: z.boolean().optional(),
 			followUpAfterDays: z.number().int().min(1).max(30).optional(),
