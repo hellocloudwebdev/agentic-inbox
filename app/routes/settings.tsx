@@ -97,7 +97,7 @@ export default function SettingsRoute() {
       allowMcpSendNewEmails: savedPermissions.allowMcpSendNewEmails ?? savedPermissions.allowMcpSend ?? false,
       allowMcpSendReplies: savedPermissions.allowMcpSendReplies ?? savedPermissions.allowMcpSend ?? false,
     });
-    const savedNotifications = (mailbox.settings?.notifications ?? {}) as Partial<NotificationSettings>;
+    const savedNotifications = ((mailbox.settings as (typeof mailbox.settings & { notifications?: unknown }) | undefined)?.notifications ?? {}) as Partial<NotificationSettings>;
     setNotifications({
       recipientEmail: savedNotifications.recipientEmail || defaultNotificationEmail,
       notifyOnNewEmail: savedNotifications.notifyOnNewEmail ?? true,
