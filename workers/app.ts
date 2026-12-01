@@ -69,38 +69,11 @@ app.use("*", async (c, next) => {
 
 	if (isPublicSignIn || isPublicAsset || isPublicMcpMetadata) return next();
 
-	const isMcpPath = pathname === "/mcp" || pathname.startsWith("/mcp/");
+	const isMcpPath = pathname === "/mcp";
 	if (isMcpPath) {
-		// CORS preflights are public; credentials are checked on the actual request.
+		// CORS preflights do not carry credentials.
 		if (c.req.method === "OPTIONS") return new Response(null, { status: 204 });
-
-		const authorization = c.req.header("Authorization") || "";
-		const isLegacyApiKey = /^Bearer\\s+aib_live_[A-Za-z0-9_-]+$/i.test(authorization);
-
-		if (isLegacyApiKey) {
-			const principal = await authenticateMcpApiKey(c.req.raw, c.env);
-			if (!principal) return c.json({ error: "Unauthorized MCP API key." }, 401);
-			const headers = new Headers(c.req.raw.headers);
-			// Never trust a client-supplied internal principal header.
-			headers.delete(MCP_SESSION_KEY_ID_HEADER);
-			headers.set(MCP_SESSION_KEY_ID_HEADER, principal.keyId);
-			return mcpHandler(new Request(c.req.raw, { headers }), c.env, c.executionCtx as ExecutionContext);
-		}
-
-		// OAuth is the preferred connection method for ChatGPT and other MCP clients.
-		// discoverable:false keeps tool names and schemas private until the user signs in.
-		const authenticateOAuth = mcpAuth({
-			resourceUrl: c.env.MCP_RESOURCE_URL,
-			requiredScopes: ["profile"],
-			discoverable: false,
-		});
-		return authenticateOAuth(c, async () => {
-			const handler = streamableHttpHandler(
-				() => createEmailMcpServer(c.env, c.req.raw),
-				WebStandardStreamableHTTPServerTransport,
-			);
-			return handler(c, async () => new Response(null, { status: 404 }));
-		});
+		return next();
 	}
 
 	if (!c.env.CLERK_JWT_KEY || !c.env.CLERK_ALLOWED_EMAIL) {
@@ -127,6 +100,39 @@ app.use("*", async (c, next) => {
 	return next();
 });
 
+
+// Preserve existing aib_live_* credentials for non-OAuth MCP clients.
+app.all("/mcp", async (c, next) => {
+	const authorization = c.req.header("Authorization") || "";
+	const isLegacyApiKey = /^Bearer\\s+aib_live_[A-Za-z0-9_-]+$/i.test(authorization);
+	if (!isLegacyApiKey) return next();
+
+	const principal = await authenticateMcpApiKey(c.req.raw, c.env);
+	if (!principal) return c.json({ error: "Unauthorized MCP API key." }, 401);
+	const headers = new Headers(c.req.raw.headers);
+	// Never trust a client-supplied internal principal header.
+	headers.delete(MCP_SESSION_KEY_ID_HEADER);
+	headers.set(MCP_SESSION_KEY_ID_HEADER, principal.keyId);
+	return mcpHandler(new Request(c.req.raw, { headers }), c.env, c.executionCtx as ExecutionContext);
+});
+
+// OAuth path: Clerk challenges unauthenticated requests and verifies the signed,
+// audience-bound access token before the Streamable HTTP transport sees the request.
+app.all(
+	"/mcp",
+	(c, next) => mcpAuth({
+		resourceUrl: c.env.MCP_RESOURCE_URL,
+		requiredScopes: ["profile"],
+		discoverable: false,
+	})(c, next),
+	(c, next) => {
+		const handler = streamableHttpHandler(
+			() => createEmailMcpServer(c.env, c.req.raw),
+			WebStandardStreamableHTTPServerTransport,
+		);
+		return handler(c, next);
+	},
+);
 
 // Public OAuth discovery metadata. The resource URL must match the Clerk audience exactly.
 app.on(["GET", "OPTIONS"], "/.well-known/oauth-protected-resource/mcp", (c, next) =>
