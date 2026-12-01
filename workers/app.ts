@@ -121,7 +121,7 @@ app.all("/mcp", async (c, next) => {
 // OAuth path: Clerk challenges unauthenticated requests and verifies the signed,
 // audience-bound access token before the Streamable HTTP transport sees the request.
 const clerkMcpAuth = mcpAuth({
-	resourceUrl: "https://agentic-inbox.hellocloud-webdev.workers.dev/mcp",
+	resourceUrl: c.env.MCP_RESOURCE_URL,
 	requiredScopes: ["profile"],
 	discoverable: false,
 });
