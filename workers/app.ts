@@ -132,14 +132,14 @@ app.all(
 );
 
 // Public OAuth discovery metadata. The resource URL must match the Clerk audience exactly.
-app.on(["GET", "OPTIONS"], "/.well-known/oauth-protected-resource/mcp", (c, next) =>
+app.on(["GET", "OPTIONS"], "/.well-known/oauth-protected-resource/mcp", (c) =>
 	protectedResourceMetadataHandler({
 		resourceUrl: c.env.MCP_RESOURCE_URL,
 		requiredScopes: ["profile"],
-	})(c, next),
+	})(c),
 );
-app.on(["GET", "OPTIONS"], "/.well-known/oauth-authorization-server", (c, next) =>
-	authorizationServerMetadataHandler()(c, next),
+app.on(["GET", "OPTIONS"], "/.well-known/oauth-authorization-server", (c) =>
+	authorizationServerMetadataHandler()(c),
 );
 
 // MCP requests are handled directly by the authenticated middleware above.
