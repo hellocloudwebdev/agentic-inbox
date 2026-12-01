@@ -120,15 +120,13 @@ app.all("/mcp", async (c, next) => {
 
 // OAuth path: Clerk challenges unauthenticated requests and verifies the signed,
 // audience-bound access token before the Streamable HTTP transport sees the request.
-const clerkMcpAuth = mcpAuth({
-	resourceUrl: c.env.MCP_RESOURCE_URL,
-	requiredScopes: ["profile"],
-	discoverable: false,
-});
-
 app.all(
 	"/mcp",
-	(c, next) => clerkMcpAuth(c, next),
+	(c, next) => mcpAuth({
+		resourceUrl: c.env.MCP_RESOURCE_URL,
+		requiredScopes: ["profile"],
+		discoverable: false,
+	})(c, next),
 	(c) => {
 		// Read the identity from Clerk's verified Hono middleware context and
 		// pass it explicitly into the server factory. Do not depend on the MCP
