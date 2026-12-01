@@ -132,9 +132,14 @@ app.all(
 		// pass it explicitly into the server factory. Do not depend on the MCP
 		// SDK preserving AuthInfo object identity across adapter boundaries.
 		const authInfo = (c as unknown as { get: (key: string) => unknown }).get("mcpAuth");
+		const extra = authInfo && typeof authInfo === "object" && "extra" in authInfo
+			? (authInfo as { extra?: { verifiedBy?: unknown; userId?: unknown } }).extra
+			: undefined;
 		const oauthUserId = isClerkAuthInfo(authInfo as Parameters<typeof isClerkAuthInfo>[0])
 			? authInfo.extra.userId
-			: undefined;
+			: extra?.verifiedBy === "clerk" && typeof extra.userId === "string"
+				? extra.userId
+				: undefined;
 		return streamableHttpHandler(
 			() => createEmailMcpServer(c.env, c.req.raw, oauthUserId),
 			WebStandardStreamableHTTPServerTransport,
