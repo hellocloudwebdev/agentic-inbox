@@ -36,7 +36,8 @@ const presets = [
   { name: "OpenAI Chat Completions", kind: "openai-chat-completions" as const, baseUrl: "https://api.openai.com/v1" },
   { name: "Groq", kind: "openai-compatible" as const, baseUrl: "https://api.groq.com/openai/v1" },
   { name: "DeepSeek", kind: "openai-compatible" as const, baseUrl: "https://api.deepseek.com" },
-  { name: "Google Gemini", kind: "openai-compatible" as const, baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai" },
+  // Gemini exposes the OpenAI-compatible Chat Completions API, not the Responses API.
+  { name: "Google Gemini", kind: "openai-chat-completions" as const, baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai" },
   { name: "Anthropic Messages", kind: "anthropic" as const, baseUrl: "https://api.anthropic.com/v1" },
 ];
 
