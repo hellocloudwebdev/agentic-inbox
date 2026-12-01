@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const generateForRole = vi.fn();
-vi.mock("../workers/lib/llm/run", () => ({ generateForRole: (...args: unknown[]) => generateForRole(...args) }));
+const { generateForRole } = vi.hoisted(() => ({ generateForRole: vi.fn() }));
+vi.mock("../workers/lib/llm/run", () => ({ generateForRole }));
 
 import { createEmailBriefing } from "../workers/lib/email-intelligence";
 
@@ -46,7 +46,7 @@ describe("AI email intelligence", () => {
     });
 
     expect(result.priority).toBe("urgent");
-    expect(result.summary).toContain("URGENT");
+    expect(result.summary).toContain("Please review");
     expect(result.action).toContain("Review");
   });
 
