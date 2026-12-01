@@ -67,11 +67,27 @@ All AI email sending controls are independently configurable in **Settings → A
 
 These permissions are independent: enabling chat sending does not enable MCP sending, and enabling new-message sending does not enable reply sending. Disabling a permission blocks the corresponding send operation at the tool boundary. Draft creation remains separate from sending.
 
-### MCP integration and API-key security
+### MCP integration, OAuth, and API-key security
 
-Agentic Inbox exposes an MCP endpoint at `/mcp` for compatible AI clients and agent environments.
+Agentic Inbox exposes an MCP Streamable HTTP endpoint at `/mcp` for compatible AI clients and agent environments.
 
-Manage credentials in **Settings → MCP API access**:
+**OAuth 2.1 (recommended for ChatGPT and browser-based MCP clients)**
+
+The endpoint supports Clerk OAuth access tokens with PKCE and resource-audience validation. Clerk serves as the authorization server; the Worker publishes RFC 9728 protected-resource metadata and verifies access tokens with `@clerk/mcp-tools`. The token audience must exactly match the public `MCP_RESOURCE_URL`.
+
+Set the Cloudflare Worker variable `MCP_RESOURCE_URL` to the exact public MCP URL, for example `https://agentic-inbox.example.workers.dev/mcp`. The Worker must also have its Clerk `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY`, and `CLERK_ALLOWED_EMAIL` configuration. Register that same URL as an MCP server in the matching Clerk instance so Clerk enables its audience claim and publishes OAuth client registration metadata.
+
+The OAuth identity is resolved through Clerk and must have a verified primary email matching `CLERK_ALLOWED_EMAIL`. Only then does the Worker grant the mailbox scope for the authorized Agentic Inbox workspace. Tool-level send permissions remain independently enforced by the mailbox settings. OAuth does not bypass the existing mailbox checks or email-sending controls.
+
+Discovery endpoints:
+
+- Protected resource metadata: `/.well-known/oauth-protected-resource/mcp`
+- Authorization server metadata: `/.well-known/oauth-authorization-server`
+- MCP Streamable HTTP endpoint: `/mcp`
+
+**Legacy bearer API keys**
+
+Existing API-key clients continue to work. Manage credentials in **Settings → MCP API access**:
 
 - Generate a named API key for an MCP client.
 - View key history, creation time, last-used time, and active/revoked status.
@@ -141,7 +157,7 @@ Web composer / AI assistant / authorized MCP client
 
 AI AND INTEGRATIONS
 AI chat -> shared provider/model route -> mailbox tools
-MCP client -> /mcp + bearer API key -> permitted mailbox tools
+MCP client -> /mcp + Clerk OAuth or legacy bearer key -> permitted mailbox tools
 ```
 
 ### Storage responsibilities
