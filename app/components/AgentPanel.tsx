@@ -19,7 +19,7 @@ import {
 	PencilSimpleIcon,
 	PlusIcon,
 } from "@phosphor-icons/react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import api, { type AgentConversation } from "~/services/api";
 import { useParams } from "react-router";
 import Markdown from "react-markdown";
@@ -324,9 +324,23 @@ function AgentChatConnected({
 	const agentName = activeConversationId === "inbox"
 		? mailboxId
 		: `${mailboxId}::${activeConversationId}`;
+	const activeConversationIdRef = useRef(activeConversationId);
+	activeConversationIdRef.current = activeConversationId;
+	const historySyncSequenceRef = useRef(0);
+	const setMessagesRef = useRef<((messages: UIMessage[]) => void) | null>(null);
 	const agent = useAgent({ agent: "EmailAgent", name: agentName });
+	const syncServerHistory = useCallback((conversationId = activeConversationIdRef.current) => {
+		const sequence = ++historySyncSequenceRef.current;
+		void api.getAgentConversationHistory(mailboxId, conversationId).then(({ messages: storedMessages }) => {
+			if (sequence !== historySyncSequenceRef.current || activeConversationIdRef.current !== conversationId) return;
+			setMessagesRef.current?.(storedMessages);
+		}).catch((historyError) => {
+			console.warn("Could not synchronize durable agent conversation history:", historyError);
+		});
+	}, [mailboxId]);
 	const { messages, sendMessage, status, setMessages, stop, error } =
-		useAgentChat({ agent });
+		useAgentChat({ agent, onTurnEnd: () => syncServerHistory() });
+	setMessagesRef.current = setMessages;
 	const isStreaming = status === "streaming" || status === "submitted";
 	const safeChatError = error
 		? error.message.replace(/(bearer\\s+)[^\\s]+/gi, "$1[redacted]").slice(0, 280)
@@ -345,6 +359,10 @@ function AgentChatConnected({
 		// stop is intentionally captured per agentName, not re-bound per render.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [agentName]);
+
+	useEffect(() => {
+		syncServerHistory(activeConversationId);
+	}, [activeConversationId, syncServerHistory]);
 
 	useEffect(() => {
 		let cancelled = false;
