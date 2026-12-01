@@ -104,7 +104,7 @@ app.use("*", async (c, next) => {
 // Preserve existing aib_live_* credentials for non-OAuth MCP clients.
 app.all("/mcp", async (c, next) => {
 	const authorization = c.req.header("Authorization") || "";
-	const isLegacyApiKey = /^Bearer\\s+aib_live_[A-Za-z0-9_-]+$/i.test(authorization);
+	const isLegacyApiKey = /^Bearer\s+aib_live_[A-Za-z0-9_-]+$/i.test(authorization);
 	if (!isLegacyApiKey) return next();
 
 	const principal = await authenticateMcpApiKey(c.req.raw, c.env);
