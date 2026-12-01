@@ -7,6 +7,7 @@ import { cors } from "hono/cors";
 import PostalMime from "postal-mime";
 import { z } from "zod";
 import { sendEmail, SmtpDeliveryError } from "./email-sender";
+import { isReplyToSentMessage, notifyIncomingEmail, type NotificationEmailRecord } from "./lib/email-notifications";
 import { prepareAttachments, attachmentStorage, type StoredAttachment } from "./lib/attachments";
 import {
 	validateSender,
@@ -516,6 +517,34 @@ async function receiveEmail(event: { raw: ReadableStream; rawSize: number }, env
 		in_reply_to: inReplyTo, email_references: emailReferences.length > 0 ? JSON.stringify(emailReferences) : null,
 		thread_id: threadId, message_id: originalMessageId, raw_headers: JSON.stringify(parsedEmail.headers),
 	}, attachmentData);
+
+	// Detect replies to a message in Sent using both thread IDs and RFC 5322
+	// Message-ID references. New inbound notifications are queued before SMTP
+	// delivery so transient SMTP failures can be retried by the scheduled worker.
+	let sentMessages: NotificationEmailRecord[] = [];
+	if (inReplyTo || emailReferences.length > 0) {
+		try {
+			sentMessages = await (stub as any).getEmails({
+				folder: Folders.SENT, page: 1, limit: 250, sortColumn: "date", sortDirection: "DESC",
+			});
+		} catch (error) {
+			console.warn("Could not inspect Sent threads for incoming reply classification:", error);
+		}
+	}
+	const senderAddress = (parsedEmail.from?.address || "").toLowerCase();
+	const isReplyToSent = isReplyToSentMessage(threadId, inReplyTo, emailReferences, sentMessages);
+	if (senderAddress && senderAddress !== normalizedMailboxId) {
+		ctx.waitUntil(notifyIncomingEmail(env, {
+			mailboxId: normalizedMailboxId,
+			eventId: originalMessageId ? `${senderAddress}:${originalMessageId}` : messageId,
+			sender: senderAddress,
+			subject: parsedEmail.subject || "",
+			body: parsedEmail.text || parsedEmail.html || "",
+			date: emailDate.toISOString(),
+			threadId,
+			isReplyToSentEmail: isReplyToSent,
+		}).catch((error) => console.error("Incoming email notification could not be queued:", error)));
+	}
 
 	const agentStub = env.EMAIL_AGENT.get(env.EMAIL_AGENT.idFromName(mailboxId));
 	ctx.waitUntil(agentStub.fetch(new Request("https://agents/onNewEmail", {
