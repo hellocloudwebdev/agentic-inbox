@@ -3,6 +3,7 @@
 //     https://opensource.org/licenses/Apache-2.0
 
 import type { Email, Folder, Mailbox } from "~/types";
+import type { UIMessage } from "ai";
 
 const REQUEST_TIMEOUT_MS = 30_000;
 
@@ -137,6 +138,7 @@ const api = {
 
 	// Agent conversations
 	listAgentConversations: (mailboxId: string) => get<{ conversations: AgentConversation[] }>(`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/agent/conversations`),
+	getAgentConversationHistory: (mailboxId: string, id: string) => get<{ messages: UIMessage[] }>(`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/agent/conversations/${encodeURIComponent(id)}/history`),
 	createAgentConversation: (mailboxId: string, title?: string) => post<AgentConversation>(`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/agent/conversations`, title ? { title } : {}),
 	renameAgentConversation: (mailboxId: string, id: string, title: string) => put<AgentConversation>(`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/agent/conversations/${encodeURIComponent(id)}`, { title }),
 	touchAgentConversation: (mailboxId: string, id: string) => post<void>(`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/agent/conversations/${encodeURIComponent(id)}/touch`),
