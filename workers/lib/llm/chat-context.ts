@@ -52,11 +52,12 @@ export function buildChatModelContext(messages: readonly UIMessage[]): UIMessage
     totalChars = serializedSize(pendingUser) ?? 0;
   }
 
-  // Walk backward by complete turns. Never retain a tool/final assistant
-  // message after dropping the user message that caused that turn.
+  // Walk backward over at most the latest eight completed turns. Never
+  // retain a tool/final assistant message after dropping its user message.
+  const recentCompletedTurns = completedTurns.slice(-MAX_COMPLETED_TURNS);
   let messageCount = selected.length;
-  for (let index = completedTurns.length - 1; index >= 0; index--) {
-    const turn = completedTurns[index];
+  for (let index = recentCompletedTurns.length - 1; index >= 0; index--) {
+    const turn = recentCompletedTurns[index];
     if (messageCount + turn.length > MAX_MODEL_MESSAGES) break;
 
     const sizes = turn.map(serializedSize);
