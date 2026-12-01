@@ -97,8 +97,9 @@ export function createEmailMcpServer(env: Env, requestInfo: Request): McpServer 
 				const extra = authInfo && typeof authInfo === "object" && "extra" in authInfo
 					? (authInfo as { extra?: { verifiedBy?: unknown; userId?: unknown } }).extra
 					: undefined;
-				const clerkUserId = isClerkAuthInfo(authInfo as Parameters<typeof isClerkAuthInfo>[0])
-					? authInfo.extra.userId
+				const typedAuthInfo = authInfo as Parameters<typeof isClerkAuthInfo>[0];
+				const clerkUserId = isClerkAuthInfo(typedAuthInfo)
+					? typedAuthInfo.extra.userId
 					: extra?.verifiedBy === "clerk" && typeof extra.userId === "string"
 						? extra.userId
 						: undefined;
@@ -150,7 +151,8 @@ export function createEmailMcpServer(env: Env, requestInfo: Request): McpServer 
 				description: "List all available mailboxes",
 				inputSchema: {},
 			},
-			async (_args, { authInfo }) => {
+			async (_args, context) => {
+				const authInfo = (context as unknown as { authInfo?: Parameters<typeof isClerkAuthInfo>[0] }).authInfo;
 				const principal = await getPrincipal(authInfo);
 				if (!principal) return mcpError("MCP API key is revoked, invalid, or has no mailbox scope.");
 				const allowed = new Set(principal.mailboxIds);
