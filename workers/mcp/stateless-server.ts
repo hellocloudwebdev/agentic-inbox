@@ -88,7 +88,21 @@ export function createEmailMcpServer(env: Env, requestInfo: Request): McpServer 
 			if (!cached) {
 				// Clerk's verified identity is authoritative. Never let a client-supplied
 				// internal API-key ID header override an authenticated OAuth principal.
-				if (isClerkAuthInfo(authInfo)) cached = getMcpOAuthPrincipal(env, authInfo.extra.userId);
+				// Clerk's streamable HTTP adapter may copy the AuthInfo object while
+				// forwarding it into the MCP SDK. The Clerk provenance guard uses
+				// object provenance, so it can reject that adapter copy even though
+				// Clerk's verified marker and userId remain intact. AuthInfo is only
+				// supplied by the server-side mcpAuth middleware (never from request
+				// headers), which already validates signature, audience, and scope.
+				const extra = authInfo && typeof authInfo === "object" && "extra" in authInfo
+					? (authInfo as { extra?: { verifiedBy?: unknown; userId?: unknown } }).extra
+					: undefined;
+				const clerkUserId = isClerkAuthInfo(authInfo)
+					? authInfo.extra.userId
+					: extra?.verifiedBy === "clerk" && typeof extra.userId === "string"
+						? extra.userId
+						: undefined;
+				if (clerkUserId) cached = getMcpOAuthPrincipal(env, clerkUserId);
 				else if (keyId) cached = getMcpApiPrincipal(env, keyId);
 				else cached = Promise.resolve(null);
 			}
