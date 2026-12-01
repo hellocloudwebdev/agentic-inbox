@@ -145,9 +145,17 @@ function digestDateParts(now: Date, timezone: string): { date: string; time: str
 
 export function isDigestScheduleDue(now: Date, timezone: string, digestTime: string): boolean {
   try {
-    return digestDateParts(now, timezone).time === digestTime;
+    const localTime = digestDateParts(now, timezone).time;
+    const [hour, minute] = localTime.split(":").map(Number);
+    const [targetHour, targetMinute] = digestTime.split(":").map(Number);
+    if (![hour, minute, targetHour, targetMinute].every(Number.isInteger)) return false;
+    const currentMinute = hour * 60 + minute;
+    const target = targetHour * 60 + targetMinute;
+    // Cron runs every 15 minutes. Accept the following quarter-hour window
+    // so small scheduler delays do not cause a digest to be skipped.
+    return (currentMinute - target + 1440) % 1440 < 15;
   } catch {
-    return digestDateParts(now, DEFAULT_TIMEZONE).time === digestTime;
+    return isDigestScheduleDue(now, DEFAULT_TIMEZONE, digestTime);
   }
 }
 
@@ -199,7 +207,7 @@ export function findUnansweredSentMessages(
   const reminded = new Set(alreadyReminded);
   return sentMessages.filter((email) => {
     if (!email.id || reminded.has(email.id)) return false;
-    const sentAt = email.date ? new Date(email.date).getTime() : Number.NaN;
+    const sentAt = email.date ? (email.date instanceof Date ? email.date.getTime() : new Date(email.date).getTime()) : Number.NaN;
     if (!Number.isFinite(sentAt) || now.getTime() - sentAt < threshold) return false;
     if (email.thread_id && repliedTo.has(email.thread_id)) return false;
     if (email.message_id && repliedTo.has(email.message_id)) return false;
@@ -209,7 +217,7 @@ export function findUnansweredSentMessages(
 
 function formatEmailList(emails: NotificationEmailRecord[], max = 25): string {
   return emails.slice(0, max).map((email, index) => {
-    const when = email.date ? new Date(email.date).toLocaleString("en-IN", { timeZone: DEFAULT_TIMEZONE }) : "Time unavailable";
+    const when = email.date ? (email.date instanceof Date ? email.date : new Date(email.date)).toLocaleString("en-IN", { timeZone: DEFAULT_TIMEZONE }) : "Time unavailable";
     const sender = email.sender || "Unknown sender";
     const subject = email.subject?.trim() || "(no subject)";
     return `${index + 1}. ${subject}\n   From: ${sender}\n   Received/sent: ${when}`;
