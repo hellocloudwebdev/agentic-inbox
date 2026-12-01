@@ -5,7 +5,7 @@ const raw = await readFile(configPath, "utf8");
 const config = JSON.parse(raw);
 
 const durableBindings = config.durable_objects?.bindings ?? [];
-const requiredBindings = ["MAILBOX", "EMAIL_AGENT", "EMAIL_MCP"];
+// EMAIL_MCP was retired in wrangler.jsonc migration v4; only the two active\n// Durable Object bindings are required for production and Preview builds.\nconst requiredBindings = ["MAILBOX", "EMAIL_AGENT"];
 const availableBindings = new Set(durableBindings.map((binding) => binding.name));
 const missingBindings = requiredBindings.filter((name) => !availableBindings.has(name));
 
