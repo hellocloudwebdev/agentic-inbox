@@ -125,13 +125,10 @@ app.all(
 		requiredScopes: ["profile"],
 		discoverable: false,
 	})(c, next),
-	(c, next) => {
-		const handler = streamableHttpHandler(
-			() => createEmailMcpServer(c.env, c.req.raw),
-			WebStandardStreamableHTTPServerTransport,
-		);
-		return handler(c, next);
-	},
+	(c) => streamableHttpHandler(
+		() => createEmailMcpServer(c.env, c.req.raw),
+		WebStandardStreamableHTTPServerTransport,
+	)(c),
 );
 
 // Public OAuth discovery metadata. The resource URL must match the Clerk audience exactly.
