@@ -86,8 +86,10 @@ export function createEmailMcpServer(env: Env, requestInfo: Request): McpServer 
 		let cached: Promise<McpApiPrincipal | null> | null = null;
 		return (authInfo?: unknown) => {
 			if (!cached) {
-				if (keyId) cached = getMcpApiPrincipal(env, keyId);
-				else if (isClerkAuthInfo(authInfo)) cached = getMcpOAuthPrincipal(env, authInfo.extra.userId);
+				// Clerk's verified identity is authoritative. Never let a client-supplied
+				// internal API-key ID header override an authenticated OAuth principal.
+				if (isClerkAuthInfo(authInfo)) cached = getMcpOAuthPrincipal(env, authInfo.extra.userId);
+				else if (keyId) cached = getMcpApiPrincipal(env, keyId);
 				else cached = Promise.resolve(null);
 			}
 			return cached;
