@@ -4,11 +4,20 @@
 
 import { routeAgentRequest } from "agents";
 import { Hono } from "hono";
+import { cors } from "hono/cors";
+import {
+	mcpAuth,
+	protectedResourceMetadataHandler,
+	authorizationServerMetadataHandler,
+	streamableHttpHandler,
+} from "@clerk/mcp-tools/hono";
+import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/server";
 import { authenticateClerkRequest } from "./lib/clerk-auth";
 import { authenticateMcpApiKey, MCP_SESSION_KEY_ID_HEADER } from "./lib/mcp-auth";
 import { createRequestHandler, RouterContextProvider } from "react-router";
 import { app as apiApp, receiveEmail } from "./index";
 import { handleEmailMcpRequest } from "./mcp/stateless-handler";
+import { createEmailMcpServer } from "./mcp/stateless-server";
 import type { Env } from "./types";
 
 export { MailboxDO } from "./durableObject";
@@ -26,12 +35,20 @@ const requestHandler = createRequestHandler(
 	import.meta.env.MODE,
 );
 
-// MCP is authenticated at the Worker boundary; the verified key id is forwarded
-// to the stateless per-request MCP server as an internal header.
+// Legacy API keys and Clerk OAuth both reach the same mailbox-scoped MCP tools.
+// Clerk's middleware verifies OAuth signatures, expiry, issuer, and the exact resource audience.
 const mcpHandler = handleEmailMcpRequest;
 
 // Main app that wraps the API and adds React Router fallback
 const app = new Hono<{ Bindings: Env }>();
+
+// MCP clients make unauthenticated CORS preflights before OAuth or API-key requests.
+app.use("/mcp", cors({
+	origin: "*",
+	allowMethods: ["GET", "POST", "DELETE", "OPTIONS"],
+	allowHeaders: ["Authorization", "Content-Type", "Mcp-Protocol-Version", "Mcp-Session-Id", "Mcp-Method", "Mcp-Name"],
+	exposeHeaders: ["WWW-Authenticate", "Mcp-Session-Id"],
+}));
 
 // Clerk replaces Cloudflare Access OTP as the application's authentication boundary.
 // Keep the sign-in route and static assets public; protect every API, MCP, mailbox,
@@ -46,22 +63,44 @@ app.use("*", async (c, next) => {
 		pathname === "/robots.txt" ||
 		pathname === "/manifest.webmanifest";
 
-	if (isPublicSignIn || isPublicAsset) return next();
+	const isPublicMcpMetadata =
+		pathname === "/.well-known/oauth-protected-resource/mcp" ||
+		pathname === "/.well-known/oauth-authorization-server";
+
+	if (isPublicSignIn || isPublicAsset || isPublicMcpMetadata) return next();
 
 	const isMcpPath = pathname === "/mcp" || pathname.startsWith("/mcp/");
 	if (isMcpPath) {
-		// Streamable HTTP clients may send CORS preflight requests without credentials.
-		// The actual initialize/tool requests still require a scoped bearer key.
-		if (c.req.method === "OPTIONS") {
-			return mcpHandler(c.req.raw, c.env, c.executionCtx as ExecutionContext);
+		// CORS preflights are public; credentials are checked on the actual request.
+		if (c.req.method === "OPTIONS") return new Response(null, { status: 204 });
+
+		const authorization = c.req.header("Authorization") || "";
+		const isLegacyApiKey = /^Bearer\\s+aib_live_[A-Za-z0-9_-]+$/i.test(authorization);
+
+		if (isLegacyApiKey) {
+			const principal = await authenticateMcpApiKey(c.req.raw, c.env);
+			if (!principal) return c.json({ error: "Unauthorized MCP API key." }, 401);
+			const headers = new Headers(c.req.raw.headers);
+			// Never trust a client-supplied internal principal header.
+			headers.delete(MCP_SESSION_KEY_ID_HEADER);
+			headers.set(MCP_SESSION_KEY_ID_HEADER, principal.keyId);
+			return mcpHandler(new Request(c.req.raw, { headers }), c.env, c.executionCtx as ExecutionContext);
 		}
-		const principal = await authenticateMcpApiKey(c.req.raw, c.env);
-		if (!principal) return c.json({ error: "Unauthorized MCP API key." }, 401);
-		const headers = new Headers(c.req.raw.headers);
-		// Never trust a client-supplied internal principal header.
-		headers.delete(MCP_SESSION_KEY_ID_HEADER);
-		headers.set(MCP_SESSION_KEY_ID_HEADER, principal.keyId);
-		return mcpHandler(new Request(c.req.raw, { headers }), c.env, c.executionCtx as ExecutionContext);
+
+		// OAuth is the preferred connection method for ChatGPT and other MCP clients.
+		// discoverable:false keeps tool names and schemas private until the user signs in.
+		const authenticateOAuth = mcpAuth({
+			resourceUrl: c.env.MCP_RESOURCE_URL,
+			requiredScopes: ["profile"],
+			discoverable: false,
+		});
+		return authenticateOAuth(c, async () => {
+			const handler = streamableHttpHandler(
+				() => createEmailMcpServer(c.env, c.req.raw),
+				WebStandardStreamableHTTPServerTransport,
+			);
+			return handler(c, async () => new Response(null, { status: 404 }));
+		});
 	}
 
 	if (!c.env.CLERK_JWT_KEY || !c.env.CLERK_ALLOWED_EMAIL) {
@@ -87,6 +126,18 @@ app.use("*", async (c, next) => {
 
 	return next();
 });
+
+
+// Public OAuth discovery metadata. The resource URL must match the Clerk audience exactly.
+app.on(["GET", "OPTIONS"], "/.well-known/oauth-protected-resource/mcp", (c, next) =>
+	protectedResourceMetadataHandler({
+		resourceUrl: c.env.MCP_RESOURCE_URL,
+		requiredScopes: ["profile"],
+	})(c, next),
+);
+app.on(["GET", "OPTIONS"], "/.well-known/oauth-authorization-server", (c, next) =>
+	authorizationServerMetadataHandler()(c, next),
+);
 
 // MCP requests are handled directly by the authenticated middleware above.
 
