@@ -135,8 +135,9 @@ app.all(
 		const extra = authInfo && typeof authInfo === "object" && "extra" in authInfo
 			? (authInfo as { extra?: { verifiedBy?: unknown; userId?: unknown } }).extra
 			: undefined;
-		const oauthUserId = isClerkAuthInfo(authInfo as Parameters<typeof isClerkAuthInfo>[0])
-			? authInfo.extra.userId
+		const typedAuthInfo = authInfo as Parameters<typeof isClerkAuthInfo>[0];
+		const oauthUserId = isClerkAuthInfo(typedAuthInfo)
+			? typedAuthInfo.extra.userId
 			: extra?.verifiedBy === "clerk" && typeof extra.userId === "string"
 				? extra.userId
 				: undefined;
