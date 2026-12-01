@@ -9,6 +9,7 @@ import { ensureNeonSchema, getNeonDb } from "../db/neon-client";
 import { appSettings } from "../db/neon-schema";
 import { MailboxRepository } from "../db/repositories/mailbox-repository";
 import type { Env } from "../types";
+import { createEmailBriefing } from "./email-intelligence";
 
 export interface NotificationEmailRecord {
   id?: string;
@@ -43,6 +44,7 @@ interface NotificationSettings {
   timezone?: string;
   followUpRemindersEnabled?: boolean;
   followUpAfterDays?: number;
+  aiBriefingsEnabled?: boolean;
 }
 
 interface PendingNotification {
@@ -304,10 +306,14 @@ export async function notifyIncomingEmail(env: Env, input: IncomingNotificationI
   const kind = input.isReplyToSentEmail ? "sent-thread-reply" : "new-email";
   const label = input.isReplyToSentEmail ? "Reply to an email you sent" : "New email received";
   const preview = cleanText(input.body).slice(0, 500);
+  const briefing = settings.aiBriefingsEnabled === false ? null : await createEmailBriefing(env, {
+    sender: input.sender, subject: input.subject, body: cleanText(input.body).slice(0, 8000),
+  });
+  const priorityPrefix = briefing?.priority === "urgent" ? "[URGENT] " : briefing?.priority === "important" ? "[IMPORTANT] " : "";
   const item: PendingNotification = {
     id: `${kind}:${input.eventId}`,
     recipient,
-    subject: `[Agentic Inbox] ${label}: ${input.subject || "(no subject)"}`,
+    subject: `[Agentic Inbox] ${priorityPrefix}${label}: ${input.subject || "(no subject)"}`.slice(0, 240),
     text: [
       label,
       `Mailbox: ${input.mailboxId}`,
@@ -315,6 +321,10 @@ export async function notifyIncomingEmail(env: Env, input: IncomingNotificationI
       `Subject: ${input.subject || "(no subject)"}`,
       `Date: ${input.date}`,
       input.threadId ? `Thread: ${input.threadId}` : "",
+      briefing ? `Priority: ${briefing.priority.toUpperCase()}` : "",
+      briefing ? `AI summary: ${briefing.summary}` : "",
+      briefing ? `Suggested action: ${briefing.action}` : "",
+      briefing ? `Deadline: ${briefing.deadline}` : "",
       "",
       preview ? `Preview: ${preview}` : "No text preview available.",
       "",
