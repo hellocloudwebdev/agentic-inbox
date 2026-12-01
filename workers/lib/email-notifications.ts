@@ -371,13 +371,6 @@ async function processMailboxSchedule(env: Env, mailbox: { id: string; email: st
   }
 
   const hasContent = newEmails.length > 0 || followUps.length > 0;
-  await writeState(db, mailbox.id, {
-    ...state,
-    lastDigestDate: localDate,
-    lastDigestAt: now.toISOString(),
-    remindedSentIds: [...(state.remindedSentIds || []), ...followUps.map((email) => email.id!).filter(Boolean)].slice(-MAX_REMINDER_IDS),
-  });
-
   if (hasContent) {
     const subject = followUps.length && newEmails.length
       ? `[Agentic Inbox] Daily digest: ${newEmails.length} new · ${followUps.length} follow-ups`
@@ -400,6 +393,16 @@ async function processMailboxSchedule(env: Env, mailbox: { id: string; email: st
     };
     await enqueueNotification(env, mailbox.id, item);
   }
+
+  // Read after enqueue/send so delivery bookkeeping is not overwritten.
+  // If enqueueing fails, the date remains unmarked and the next cron tick retries.
+  const latestState = await readState(db, mailbox.id);
+  await writeState(db, mailbox.id, {
+    ...latestState,
+    lastDigestDate: localDate,
+    lastDigestAt: now.toISOString(),
+    remindedSentIds: [...(state.remindedSentIds || []), ...followUps.map((email) => email.id!).filter(Boolean)].slice(-MAX_REMINDER_IDS),
+  });
 }
 
 export async function runScheduledEmailNotifications(env: Env, now = new Date()): Promise<void> {
