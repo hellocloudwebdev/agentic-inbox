@@ -182,7 +182,7 @@ export function createEmailMcpServer(env: Env, requestInfo: Request): McpServer 
 					.describe("Page number for pagination"),
 			},
 			},
-			async ({ mailboxId, folder, limit, page }, context => {
+			async ({ mailboxId, folder, limit, page }, context) => {
 				const authInfo = (context as unknown as { authInfo?: Parameters<typeof isClerkAuthInfo>[0] }).authInfo;
 				const gate = await requireMailbox(mailboxId, authInfo);
 				if (gate.error) return gate.error;
@@ -201,7 +201,7 @@ export function createEmailMcpServer(env: Env, requestInfo: Request): McpServer 
 				emailId: z.string().describe("The email ID to retrieve"),
 			},
 			},
-			async ({ mailboxId, emailId }, context => {
+			async ({ mailboxId, emailId }, context) => {
 				const authInfo = (context as unknown as { authInfo?: Parameters<typeof isClerkAuthInfo>[0] }).authInfo;
 				const gate = await requireMailbox(mailboxId, authInfo);
 				if (gate.error) return gate.error;
@@ -228,7 +228,7 @@ export function createEmailMcpServer(env: Env, requestInfo: Request): McpServer 
 					.describe("The thread_id to retrieve all messages for"),
 			},
 			},
-			async ({ mailboxId, threadId }, context => {
+			async ({ mailboxId, threadId }, context) => {
 				const authInfo = (context as unknown as { authInfo?: Parameters<typeof isClerkAuthInfo>[0] }).authInfo;
 				const gate = await requireMailbox(mailboxId, authInfo);
 				if (gate.error) return gate.error;
@@ -259,7 +259,7 @@ export function createEmailMcpServer(env: Env, requestInfo: Request): McpServer 
 					.describe("Page number for pagination (default 1). Use count_emails for totals."),
 			},
 			},
-			async ({ mailboxId, query, folder, limit, page }, context => {
+			async ({ mailboxId, query, folder, limit, page }, context) => {
 				const authInfo = (context as unknown as { authInfo?: Parameters<typeof isClerkAuthInfo>[0] }).authInfo;
 				const gate = await requireMailbox(mailboxId, authInfo);
 				if (gate.error) return gate.error;
@@ -285,7 +285,7 @@ export function createEmailMcpServer(env: Env, requestInfo: Request): McpServer 
 					.describe("Optional search query; when given, counts matches instead of folder contents"),
 			},
 			},
-			async ({ mailboxId, folder, query }, context => {
+			async ({ mailboxId, folder, query }, context) => {
 				const authInfo = (context as unknown as { authInfo?: Parameters<typeof isClerkAuthInfo>[0] }).authInfo;
 				const gate = await requireMailbox(mailboxId, authInfo);
 				if (gate.error) return gate.error;
@@ -311,7 +311,7 @@ export function createEmailMcpServer(env: Env, requestInfo: Request): McpServer 
 					.describe("The HTML body of the reply"),
 			},
 			},
-			async ({ mailboxId, originalEmailId, to, subject, bodyHtml }, context => {
+			async ({ mailboxId, originalEmailId, to, subject, bodyHtml }, context) => {
 				const authInfo = (context as unknown as { authInfo?: Parameters<typeof isClerkAuthInfo>[0] }).authInfo;
 				const gate = await requireMailbox(mailboxId, authInfo);
 				if (gate.error) return gate.error;
@@ -352,7 +352,7 @@ export function createEmailMcpServer(env: Env, requestInfo: Request): McpServer 
 					.describe("Thread ID to attach this draft to (optional)"),
 			},
 			},
-			async ({ mailboxId, to, subject, bodyHtml, in_reply_to, thread_id }, context => {
+			async ({ mailboxId, to, subject, bodyHtml, in_reply_to, thread_id }, context) => {
 				const authInfo = (context as unknown as { authInfo?: Parameters<typeof isClerkAuthInfo>[0] }).authInfo;
 				const gate = await requireMailbox(mailboxId, authInfo);
 				if (gate.error) return gate.error;
@@ -396,7 +396,7 @@ export function createEmailMcpServer(env: Env, requestInfo: Request): McpServer 
 				bodyHtml: z.string().optional().describe("Updated HTML body"),
 			},
 			},
-			async ({ mailboxId, draftId, to, subject, bodyHtml }, context => {
+			async ({ mailboxId, draftId, to, subject, bodyHtml }, context) => {
 				const authInfo = (context as unknown as { authInfo?: Parameters<typeof isClerkAuthInfo>[0] }).authInfo;
 				const gate = await requireMailbox(mailboxId, authInfo);
 				if (gate.error) return gate.error;
@@ -431,7 +431,7 @@ export function createEmailMcpServer(env: Env, requestInfo: Request): McpServer 
 				emailId: z.string().describe("The email ID to delete"),
 			},
 			},
-			async ({ mailboxId, emailId }, context => {
+			async ({ mailboxId, emailId }, context) => {
 				const authInfo = (context as unknown as { authInfo?: Parameters<typeof isClerkAuthInfo>[0] }).authInfo;
 				const gate = await requireMailbox(mailboxId, authInfo);
 				if (gate.error) return gate.error;
@@ -455,7 +455,7 @@ export function createEmailMcpServer(env: Env, requestInfo: Request): McpServer 
 				bodyHtml: z.string().describe("The HTML body of the reply"),
 			},
 			},
-			async ({ mailboxId, originalEmailId, to, subject, bodyHtml }, context => {
+			async ({ mailboxId, originalEmailId, to, subject, bodyHtml }, context) => {
 				const authInfo = (context as unknown as { authInfo?: Parameters<typeof isClerkAuthInfo>[0] }).authInfo;
 				const gate = await requireMailbox(mailboxId, authInfo);
 				if (gate.error) return gate.error;
@@ -500,7 +500,7 @@ export function createEmailMcpServer(env: Env, requestInfo: Request): McpServer 
 				bodyHtml: z.string().describe("The HTML body of the email"),
 			},
 			},
-			async ({ mailboxId, to, subject, bodyHtml }, context => {
+			async ({ mailboxId, to, subject, bodyHtml }, context) => {
 				const authInfo = (context as unknown as { authInfo?: Parameters<typeof isClerkAuthInfo>[0] }).authInfo;
 				const gate = await requireMailbox(mailboxId, authInfo);
 				if (gate.error) return gate.error;
@@ -536,7 +536,7 @@ export function createEmailMcpServer(env: Env, requestInfo: Request): McpServer 
 				read: z.boolean().describe("true to mark as read, false for unread"),
 			},
 			},
-			async ({ mailboxId, emailId, read }, context => {
+			async ({ mailboxId, emailId, read }, context) => {
 				const authInfo = (context as unknown as { authInfo?: Parameters<typeof isClerkAuthInfo>[0] }).authInfo;
 				const gate = await requireMailbox(mailboxId, authInfo);
 				if (gate.error) return gate.error;
@@ -558,7 +558,7 @@ export function createEmailMcpServer(env: Env, requestInfo: Request): McpServer 
 					.describe(MOVE_FOLDER_TOOL_DESCRIPTION),
 			},
 			},
-			async ({ mailboxId, emailId, folderId }, context => {
+			async ({ mailboxId, emailId, folderId }, context) => {
 				const authInfo = (context as unknown as { authInfo?: Parameters<typeof isClerkAuthInfo>[0] }).authInfo;
 				const gate = await requireMailbox(mailboxId, authInfo);
 				if (gate.error) return gate.error;
