@@ -19,6 +19,7 @@ import { app as apiApp, receiveEmail } from "./index";
 import { handleEmailMcpRequest } from "./mcp/stateless-handler";
 import { createEmailMcpServer } from "./mcp/stateless-server";
 import type { Env } from "./types";
+import { runScheduledEmailNotifications } from "./lib/email-notifications";
 
 export { MailboxDO } from "./durableObject";
 export { EmailAgent } from "./agent";
@@ -169,6 +170,11 @@ app.all("*", (c) => {
 // Export the Hono app as the default export with an email handler
 export default {
 	fetch: app.fetch,
+	async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {
+		ctx.waitUntil(runScheduledEmailNotifications(env).catch((error) => {
+			console.error("Scheduled email notification run failed:", error);
+		}));
+	},
 	async email(
 		event: { raw: ReadableStream; rawSize: number },
 		env: Env,
