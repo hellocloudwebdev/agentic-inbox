@@ -22,6 +22,9 @@
 		"ZOHO_SMTP_USERNAME": "mail@neerajsingh.me",
 		"ZOHO_SMTP_FROM_NAME": "Neeraj Singh"
 	},
+	"triggers": {
+		"crons": ["*/15 * * * *"]
+	},
 	"ai": {
 		"binding": "AI"
 	},
