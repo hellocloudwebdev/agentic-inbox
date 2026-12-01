@@ -27,10 +27,17 @@ describe("model discovery",()=>{
   await expect(fetchProviderModels({baseUrl:"https://api.example.com/v1",kind:"openai-compatible",apiKey:"token"})).resolves.toEqual(["model-a","model-b"]);
   expect(fetch).toHaveBeenCalledWith(expect.any(URL),expect.objectContaining({redirect:"manual",headers:{Authorization:"Bearer token"}}));
  });
- it("removes Google's models/ resource prefix for Gemini Chat Completions",async()=>{
+ it("uses Gemini native model discovery auth and removes the resource prefix",async()=>{
   const fetch=vi.fn(async (url:URL)=>{
-   expect(url.pathname).toBe("/v1beta/openai/models");
-   return new Response(JSON.stringify({data:[{id:"models/gemini-2.5-flash"},{id:"models/gemini-3.8-flash"},{id:"models/gemini-2.5-flash"}]}),{status:200});
+   expect(url.origin).toBe("https://generativelanguage.googleapis.com");
+   expect(url.pathname).toBe("/v1beta/models");
+   expect(url.searchParams.get("pageSize")).toBe("100");
+   return new Response(JSON.stringify({models:[
+    {name:"models/gemini-2.5-flash",supportedGenerationMethods:["generateContent"]},
+    {name:"models/gemini-3.8-flash",supportedGenerationMethods:["generateContent"]},
+    {name:"models/text-embedding-004",supportedGenerationMethods:["embedContent"]},
+    {name:"models/gemini-image",supportedGenerationMethods:["predict"]}
+   ]}),{status:200});
   });
   vi.stubGlobal("fetch",fetch);
   await expect(fetchProviderModels({
@@ -38,6 +45,28 @@ describe("model discovery",()=>{
    kind:"openai-chat-completions",
    apiKey:"gemini-test-key",
   })).resolves.toEqual(["gemini-2.5-flash","gemini-3.8-flash"]);
+  expect(fetch).toHaveBeenCalledWith(expect.any(URL),expect.objectContaining({
+   redirect:"manual",headers:{"x-goog-api-key":"gemini-test-key"}
+  }));
+ });
+ it("paginates Gemini model discovery and deduplicates model IDs",async()=>{
+  const fetch=vi.fn(async (url:URL)=>{
+   if (!url.searchParams.has("pageToken")) {
+    return new Response(JSON.stringify({models:[{name:"models/gemini-3.8-flash",supportedGenerationMethods:["generateContent"]}],nextPageToken:"page-2"}),{status:200});
+   }
+   expect(url.searchParams.get("pageToken")).toBe("page-2");
+   return new Response(JSON.stringify({models:[
+    {name:"models/gemini-3.8-flash",supportedGenerationMethods:["generateContent"]},
+    {name:"models/gemini-3.5-flash",supportedGenerationMethods:["generateContent"]}
+   ]}),{status:200});
+  });
+  vi.stubGlobal("fetch",fetch);
+  await expect(fetchProviderModels({
+   baseUrl:"https://generativelanguage.googleapis.com/v1beta/openai",
+   kind:"openai-chat-completions",
+   apiKey:"gemini-test-key",
+  })).resolves.toEqual(["gemini-3.8-flash","gemini-3.5-flash"]);
+  expect(fetch).toHaveBeenCalledTimes(2);
  });
  it("leaves non-Google model IDs unchanged",async()=>{
   const fetch=vi.fn(async()=>new Response(JSON.stringify({data:[{id:"models/custom-model"}]}),{status:200}));
