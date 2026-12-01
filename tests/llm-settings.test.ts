@@ -27,6 +27,27 @@ describe("model discovery",()=>{
   await expect(fetchProviderModels({baseUrl:"https://api.example.com/v1",kind:"openai-compatible",apiKey:"token"})).resolves.toEqual(["model-a","model-b"]);
   expect(fetch).toHaveBeenCalledWith(expect.any(URL),expect.objectContaining({redirect:"manual",headers:{Authorization:"Bearer token"}}));
  });
+ it("removes Google's models/ resource prefix for Gemini Chat Completions",async()=>{
+  const fetch=vi.fn(async (url:URL)=>{
+   expect(url.pathname).toBe("/v1beta/openai/models");
+   return new Response(JSON.stringify({data:[{id:"models/gemini-2.5-flash"},{id:"models/gemini-3.8-flash"},{id:"models/gemini-2.5-flash"}]}),{status:200});
+  });
+  vi.stubGlobal("fetch",fetch);
+  await expect(fetchProviderModels({
+   baseUrl:"https://generativelanguage.googleapis.com/v1beta/openai",
+   kind:"openai-chat-completions",
+   apiKey:"gemini-test-key",
+  })).resolves.toEqual(["gemini-2.5-flash","gemini-3.8-flash"]);
+ });
+ it("leaves non-Google model IDs unchanged",async()=>{
+  const fetch=vi.fn(async()=>new Response(JSON.stringify({data:[{id:"models/custom-model"}]}),{status:200}));
+  vi.stubGlobal("fetch",fetch);
+  await expect(fetchProviderModels({
+   baseUrl:"https://api.example.com/v1",
+   kind:"openai-chat-completions",
+   apiKey:"token",
+  })).resolves.toEqual(["models/custom-model"]);
+ });
  it("uses Anthropic authentication header",async()=>{
   const fetch=vi.fn(async()=>new Response(JSON.stringify({data:[{id:"claude-test"}]}),{status:200}));
   vi.stubGlobal("fetch",fetch);
