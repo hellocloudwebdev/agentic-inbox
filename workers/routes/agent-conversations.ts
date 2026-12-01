@@ -45,6 +45,23 @@ app.post("/conversations/:conversationId/touch",async c=>{
  const now=new Date().toISOString();await repo.setSetting(settingsKey(mailboxId),conversations.map(item=>item.id===id?{...item,updatedAt:now}:item));
  return c.json({ok:true});
 });
+app.get("/conversations/:conversationId/history", async c => {
+ const mailboxId = c.req.param("mailboxId")!;
+ const id = c.req.param("conversationId")!;
+ const repo = await repository(c.env);
+ const conversations = await readConversations(mailboxId, repo);
+ if (!conversations.some(item => item.id === id)) return c.json({ error: "Conversation not found" }, 404);
+
+ const stub = c.env.EMAIL_AGENT.get(c.env.EMAIL_AGENT.idFromName(agentName(mailboxId, id)));
+ const response = await stub.fetch(new Request("https://agent/history", { method: "GET" }));
+ if (!response.ok) {
+  console.error("Could not read durable agent history", { mailbox: mailboxId, conversation: id, status: response.status });
+  return c.json({ error: "Could not load conversation history" }, 502);
+ }
+ const payload = await response.json() as { messages?: unknown };
+ c.header("Cache-Control", "no-store");
+ return c.json({ messages: Array.isArray(payload.messages) ? payload.messages : [] });
+});
 app.post("/conversations/:conversationId/clear",async c=>{
  const mailboxId=c.req.param("mailboxId")!,id=c.req.param("conversationId")!,repo=await repository(c.env);
  const conversations=await readConversations(mailboxId,repo);
