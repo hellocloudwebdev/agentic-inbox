@@ -41,7 +41,7 @@
 		"@tiptap/extension-underline": "3.20.2",
 		"@tiptap/react": "3.20.2",
 		"@tiptap/starter-kit": "3.20.2",
-		"agents": "0.33.0",
+		"agents": "0.34.1",
 		"ai": "^6.0.116",
 		"dompurify": "^3.3.3",
 		"drizzle-orm": "^0.45.1",
