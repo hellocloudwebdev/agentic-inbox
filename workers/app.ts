@@ -7,6 +7,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import {
 	mcpAuth,
+	isClerkAuthInfo,
 	protectedResourceMetadataHandler,
 	authorizationServerMetadataHandler,
 	streamableHttpHandler,
@@ -119,17 +120,28 @@ app.all("/mcp", async (c, next) => {
 
 // OAuth path: Clerk challenges unauthenticated requests and verifies the signed,
 // audience-bound access token before the Streamable HTTP transport sees the request.
+const clerkMcpAuth = mcpAuth({
+	resourceUrl: "https://agentic-inbox.hellocloud-webdev.workers.dev/mcp",
+	requiredScopes: ["profile"],
+	discoverable: false,
+});
+
 app.all(
 	"/mcp",
-	(c, next) => mcpAuth({
-		resourceUrl: c.env.MCP_RESOURCE_URL,
-		requiredScopes: ["profile"],
-		discoverable: false,
-	})(c, next),
-	(c) => streamableHttpHandler(
-		() => createEmailMcpServer(c.env, c.req.raw),
-		WebStandardStreamableHTTPServerTransport,
-	)(c),
+	(c, next) => clerkMcpAuth(c, next),
+	(c) => {
+		// Read the identity from Clerk's verified Hono middleware context and
+		// pass it explicitly into the server factory. Do not depend on the MCP
+		// SDK preserving AuthInfo object identity across adapter boundaries.
+		const authInfo = (c as unknown as { get: (key: string) => unknown }).get("mcpAuth");
+		const oauthUserId = isClerkAuthInfo(authInfo as Parameters<typeof isClerkAuthInfo>[0])
+			? authInfo.extra.userId
+			: undefined;
+		return streamableHttpHandler(
+			() => createEmailMcpServer(c.env, c.req.raw, oauthUserId),
+			WebStandardStreamableHTTPServerTransport,
+		)(c);
+	},
 );
 
 // Public OAuth discovery metadata. The resource URL must match the Clerk audience exactly.
