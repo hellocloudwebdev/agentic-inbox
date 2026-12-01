@@ -328,7 +328,9 @@ async function processMailboxSchedule(env: Env, mailbox: { id: string; email: st
   await dispatchPendingNotifications(env, mailbox.id);
   if (!recipient || (!settings.dailyDigestEnabled && !settings.followUpRemindersEnabled)) return;
 
-  const timezone = settings.timezone || DEFAULT_TIMEZONE;
+  let timezone = settings.timezone || DEFAULT_TIMEZONE;
+  try { new Intl.DateTimeFormat("en-US", { timeZone: timezone }); }
+  catch { timezone = DEFAULT_TIMEZONE; }
   const digestTime = settings.dailyDigestTime || DEFAULT_DIGEST_TIME;
   if (!isDigestScheduleDue(now, timezone, digestTime)) return;
 
@@ -369,6 +371,13 @@ async function processMailboxSchedule(env: Env, mailbox: { id: string; email: st
   }
 
   const hasContent = newEmails.length > 0 || followUps.length > 0;
+  await writeState(db, mailbox.id, {
+    ...state,
+    lastDigestDate: localDate,
+    lastDigestAt: now.toISOString(),
+    remindedSentIds: [...(state.remindedSentIds || []), ...followUps.map((email) => email.id!).filter(Boolean)].slice(-MAX_REMINDER_IDS),
+  });
+
   if (hasContent) {
     const subject = followUps.length && newEmails.length
       ? `[Agentic Inbox] Daily digest: ${newEmails.length} new · ${followUps.length} follow-ups`
@@ -391,13 +400,6 @@ async function processMailboxSchedule(env: Env, mailbox: { id: string; email: st
     };
     await enqueueNotification(env, mailbox.id, item);
   }
-
-  await writeState(db, mailbox.id, {
-    ...state,
-    lastDigestDate: localDate,
-    lastDigestAt: now.toISOString(),
-    remindedSentIds: [...(state.remindedSentIds || []), ...followUps.map((email) => email.id!).filter(Boolean)].slice(-MAX_REMINDER_IDS),
-  });
 }
 
 export async function runScheduledEmailNotifications(env: Env, now = new Date()): Promise<void> {
