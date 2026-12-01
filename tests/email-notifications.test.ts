@@ -46,6 +46,7 @@ describe("email notification scheduling", () => {
 
   it("checks digest times using the configured local timezone", () => {
     expect(isDigestScheduleDue(new Date("2026-12-01T03:30:00.000Z"), "Asia/Kolkata", "09:00")).toBe(true);
+    expect(isDigestScheduleDue(new Date("2026-12-01T03:44:00.000Z"), "Asia/Kolkata", "09:00")).toBe(true);
     expect(isDigestScheduleDue(new Date("2026-12-01T03:45:00.000Z"), "Asia/Kolkata", "09:00")).toBe(false);
   });
 });
