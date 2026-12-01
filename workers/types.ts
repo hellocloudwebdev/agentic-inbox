@@ -9,6 +9,7 @@
 export type Env = Cloudflare.Env & {
 	CLERK_SECRET_KEY: string;
 	CLERK_JWT_KEY: string;
+	MCP_RESOURCE_URL: string;
 	DATABASE_URL: string;
 	ZOHO_SMTP_PASSWORD: string;
 	LLM_ENCRYPTION_KEY: string;
