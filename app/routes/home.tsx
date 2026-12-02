@@ -172,9 +172,7 @@ export default function HomeRoute() {
 							<RouterLink
 								key={account.id}
 								to={`/mailbox/${account.id}`}
-								className={`group flex items-center gap-4 px-5 py-4 no-underline transition-colors hover:bg-kumo-tint ${
-									idx > 0 ? "border-t border-kumo-line" : ""
-								}`}
+								className="group flex min-w-0 items-center gap-4 rounded-2xl border border-[#e7eae3] bg-white px-4 py-4 no-underline shadow-[0_2px_10px_rgba(31,47,38,0.025)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#cbd9ce] hover:shadow-[0_12px_30px_rgba(31,47,38,0.07)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#86a995] md:px-5 md:py-5"
 							>
 								<div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#edf4ef] text-sm font-semibold text-[#557c68] ring-1 ring-inset ring-[#dce9df]">
 									{account.name.charAt(0).toUpperCase()}
