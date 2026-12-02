@@ -72,7 +72,7 @@ function mcpResult(result: Record<string, unknown>) {
  * The authenticated API-key ID or Clerk OAuth identity is resolved per request
  * and revalidated against Neon before every tool invocation.
  */
-export function createEmailMcpServer(env: Env, requestInfo: Request): McpServer {
+export function createEmailMcpServer(env: Env, requestInfo: Request, verifiedOAuthUserId?: string): McpServer {
 	const keyId = requestInfo.headers.get(MCP_SESSION_KEY_ID_HEADER) ?? undefined;
 	const stubFor = (mailboxId: string) => getMailboxStub(env, mailboxId);
 	const server = new McpServer({
@@ -98,11 +98,12 @@ export function createEmailMcpServer(env: Env, requestInfo: Request): McpServer 
 					? (authInfo as { extra?: { verifiedBy?: unknown; userId?: unknown } }).extra
 					: undefined;
 				const typedAuthInfo = authInfo as Parameters<typeof isClerkAuthInfo>[0];
-				const clerkUserId = isClerkAuthInfo(typedAuthInfo)
-					? typedAuthInfo.extra.userId
-					: extra?.verifiedBy === "clerk" && typeof extra.userId === "string"
-						? extra.userId
-						: undefined;
+				const clerkUserId = verifiedOAuthUserId
+					?? (isClerkAuthInfo(typedAuthInfo)
+						? typedAuthInfo.extra.userId
+						: extra?.verifiedBy === "clerk" && typeof extra.userId === "string"
+							? extra.userId
+							: undefined);
 				if (clerkUserId) cached = getMcpOAuthPrincipal(env, clerkUserId);
 				else if (keyId) cached = getMcpApiPrincipal(env, keyId);
 				else cached = Promise.resolve(null);

@@ -7,6 +7,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import {
 	mcpAuth,
+	isClerkAuthInfo,
 	protectedResourceMetadataHandler,
 	authorizationServerMetadataHandler,
 	streamableHttpHandler,
@@ -126,10 +127,25 @@ app.all(
 		requiredScopes: ["profile"],
 		discoverable: false,
 	})(c, next),
-	(c) => streamableHttpHandler(
-		() => createEmailMcpServer(c.env, c.req.raw),
-		WebStandardStreamableHTTPServerTransport,
-	)(c),
+	(c) => {
+		// Read the identity from Clerk's verified Hono middleware context and
+		// pass it explicitly into the server factory. Do not depend on the MCP
+		// SDK preserving AuthInfo object identity across adapter boundaries.
+		const authInfo = (c as unknown as { get: (key: string) => unknown }).get("mcpAuth");
+		const extra = authInfo && typeof authInfo === "object" && "extra" in authInfo
+			? (authInfo as { extra?: { verifiedBy?: unknown; userId?: unknown } }).extra
+			: undefined;
+		const typedAuthInfo = authInfo as Parameters<typeof isClerkAuthInfo>[0];
+		const oauthUserId = isClerkAuthInfo(typedAuthInfo)
+			? typedAuthInfo.extra.userId
+			: extra?.verifiedBy === "clerk" && typeof extra.userId === "string"
+				? extra.userId
+				: undefined;
+		return streamableHttpHandler(
+			() => createEmailMcpServer(c.env, c.req.raw, oauthUserId),
+			WebStandardStreamableHTTPServerTransport,
+		)(c);
+	},
 );
 
 // Public OAuth discovery metadata. The resource URL must match the Clerk audience exactly.
