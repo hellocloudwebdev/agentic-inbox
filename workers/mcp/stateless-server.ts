@@ -155,10 +155,10 @@ export function createEmailMcpServer(env: Env, requestInfo: Request, verifiedOAu
 			async (_args, context) => {
 				const authInfo = (context as unknown as { authInfo?: Parameters<typeof isClerkAuthInfo>[0] }).authInfo;
 				const principal = await getPrincipal(authInfo);
-				if (!principal) return mcpError("MCP API key is revoked, invalid, or has no mailbox scope.");
+				if (!principal) return mcpError("MCP credential is invalid or the signed-in user has no authorized mailbox scope.");
 				const allowed = new Set(principal.mailboxIds);
 				const result = await toolListMailboxes(env) as Array<{ id?: string; email?: string }>;
-				return mcpText(result.filter((mailbox) => allowed.has(normalizeMailboxId(mailbox.id || mailbox.email || ""))));
+				return mcpText(result.filter((mailbox) => allowed.has(normalizeMailboxId(mailbox.email || mailbox.id || "")) || allowed.has(normalizeMailboxId(mailbox.id || ""))));
 			},
 		);
 
