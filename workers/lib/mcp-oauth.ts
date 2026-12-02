@@ -27,9 +27,10 @@ export function isAllowedClerkMcpUser(user: ClerkMcpUser, allowedEmails: string)
 }
 
 /**
- * Resolve a Clerk OAuth identity to the mailbox scope used by the existing MCP
- * API-key flow. The user must still match CLERK_ALLOWED_EMAIL; OAuth does not
- * turn the MCP endpoint into a public mailbox API.
+ * Resolve a verified Clerk OAuth identity to mailbox email addresses.
+ * MCP mailboxId arguments are email addresses (not Neon row UUIDs), so the
+ * principal scope must use mailbox.email. Keeping the email here also ensures
+ * isMailboxAuthorized and the mailbox Durable Object use the same identifier.
  */
 export async function getMcpOAuthPrincipal(env: Env, userId: string): Promise<McpApiPrincipal | null> {
   if (!userId || !env.CLERK_SECRET_KEY || !env.CLERK_PUBLISHABLE_KEY || !env.CLERK_ALLOWED_EMAIL) {
@@ -47,7 +48,7 @@ export async function getMcpOAuthPrincipal(env: Env, userId: string): Promise<Mc
     await ensureNeonSchema(env);
     const mailboxes = await new MailboxRepository(getNeonDb(env)).listMailboxes();
     const mailboxIds = [...new Set(mailboxes
-      .map((mailbox) => normalizeMailboxId(mailbox.id))
+      .map((mailbox) => normalizeMailboxId(mailbox.email || mailbox.id))
       .filter(Boolean))];
     if (mailboxIds.length === 0) return null;
 
