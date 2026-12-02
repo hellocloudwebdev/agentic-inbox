@@ -366,8 +366,8 @@ export default function EmailListRoute() {
                   }}
                   className={`group relative flex w-full cursor-pointer items-start gap-3 border-b border-[#edf0f4] border-l-[3px] px-3 py-3.5 text-left transition-colors sm:px-3.5 md:px-4 ${
                     isSelected
-                      ? "border-l-[#596ce4] bg-[#f3f6ff]"
-                      : "border-l-transparent hover:bg-[#fafbfe]"
+                      ? "border-l-[#668b73] bg-[#f1f6f1]"
+                      : "border-l-transparent hover:bg-[#f8faf7]"
                   }`}
                 >
                   <SenderAvatar
@@ -382,7 +382,7 @@ export default function EmailListRoute() {
                       <span
                         className={`min-w-0 flex-1 truncate text-[12px] ${
                           unread
-                            ? "font-semibold text-[#263248]"
+                            ? "font-semibold text-[#26352d]"
                             : "font-medium text-[#596579]"
                         }`}
                       >
@@ -412,7 +412,7 @@ export default function EmailListRoute() {
                     <div
                       className={`mt-1 truncate text-[12px] ${
                         unread
-                          ? "font-semibold text-[#344054]"
+                          ? "font-semibold text-[#34443b]"
                           : "font-medium text-[#596579]"
                       }`}
                     >
