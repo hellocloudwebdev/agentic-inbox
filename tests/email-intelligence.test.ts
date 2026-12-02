@@ -36,8 +36,8 @@ describe("AI email intelligence", () => {
     }));
   });
 
-  it("falls back to deterministic classification when the model fails", async () => {
-    generateForRole.mockImplementation(async () => { throw new Error("provider unavailable"); });
+  it("falls back to deterministic classification when the model response is invalid", async () => {
+    generateForRole.mockResolvedValue({ text: "provider returned invalid JSON" });
 
     const result = await createEmailBriefing({} as never, {
       sender: "billing@example.com",
