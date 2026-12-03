@@ -217,10 +217,10 @@ export default function Header() {
         icon={<ListIcon size={20} />}
         onClick={toggleSidebar}
         aria-label="Open folders"
-        className="md:hidden shrink-0"
+        className="mobile-folder-trigger md:hidden shrink-0"
       />
 
-      <div className="hidden min-w-[180px] shrink-0 sm:block">
+      <div className="header-welcome hidden min-w-[180px] shrink-0 sm:block">
         <h1 className="truncate text-[15px] font-semibold tracking-[-0.02em] text-[#202b3c]">
           Welcome back, {displayName}
         </h1>
