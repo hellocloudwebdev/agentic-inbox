@@ -233,7 +233,7 @@ export default function Header() {
 
       <div
         className={`mobile-search-field mx-auto flex min-w-0 flex-1 items-center gap-2 sm:max-w-[620px] ${
-          isSearchExpanded ? "flex" : "hidden md:flex"
+          isSearchExpanded ? "is-expanded flex" : "hidden md:flex"
         }`}
       >
         <div className="relative min-w-0 flex-1">
