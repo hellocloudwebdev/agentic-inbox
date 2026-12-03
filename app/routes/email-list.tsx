@@ -277,7 +277,7 @@ export default function EmailListRoute() {
       !isComposing &&
       emails.length > 0 &&
       typeof window !== "undefined" &&
-      window.matchMedia("(min-width: 768px)").matches
+      window.matchMedia("(min-width: 768px)").matches && !window.matchMedia("(pointer: coarse) and (hover: none)").matches
     ) {
       handleRowClick(emails[0]);
     }
