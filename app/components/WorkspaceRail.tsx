@@ -61,7 +61,7 @@ export default function WorkspaceRail() {
   return (
     <aside
       aria-label="Workspace apps"
-      className="hidden md:flex h-full w-[64px] shrink-0 flex-col items-center border-r border-[#e7eaf0] bg-[#f8f9fc] py-3"
+      className="workspace-rail-inner hidden md:flex h-full w-[64px] shrink-0 flex-col items-center border-r border-[#e7eaf0] bg-[#f8f9fc] py-3"
     >
       <div
         className="relative z-50 mb-5"
