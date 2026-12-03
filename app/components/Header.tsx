@@ -113,7 +113,7 @@ export default function Header() {
     <header className="relative z-20 flex min-h-[60px] shrink-0 items-center gap-2 border-b border-[#e7eaf0] bg-white px-2.5 py-2 md:min-h-[68px] md:gap-5 md:px-5 md:py-2.5">
       {/* Mobile account switcher: the desktop app rail is replaced by this control. */}
       <div
-        className="relative z-50 shrink-0 md:hidden"
+        className="mobile-account-switcher relative z-50 shrink-0 md:hidden"
         onBlur={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
             setIsMailboxMenuOpen(false);
@@ -232,7 +232,7 @@ export default function Header() {
       </div>
 
       <div
-        className={`mx-auto flex min-w-0 flex-1 items-center gap-2 sm:max-w-[620px] ${
+        className={`mobile-search-field mx-auto flex min-w-0 flex-1 items-center gap-2 sm:max-w-[620px] ${
           isSearchExpanded ? "flex" : "hidden md:flex"
         }`}
       >
