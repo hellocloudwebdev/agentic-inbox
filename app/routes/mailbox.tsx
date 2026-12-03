@@ -44,7 +44,7 @@ export default function MailboxRoute() {
   return (
     <div className="flex h-[100dvh] min-h-[100svh] overflow-hidden bg-[#f6f7fb]">
       {/* Compact app rail: desktop only. */}
-      <WorkspaceRail />
+      <div className="workspace-rail"><WorkspaceRail /></div>
 
       {/* Mobile sidebar overlay backdrop. */}
       {isSidebarOpen && (
@@ -60,15 +60,15 @@ export default function MailboxRoute() {
 
       {/* Mailbox folders: a drawer on mobile, a fixed column on desktop. */}
       <div
-        className={`fixed inset-y-0 left-0 z-40 w-60 transform transition-transform duration-200 ease-in-out md:relative md:z-0 md:translate-x-0 md:shrink-0 ${
-          isSidebarOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+        className={`mailbox-sidebar-drawer fixed inset-y-0 left-0 z-40 w-60 transform transition-transform duration-200 ease-in-out md:relative md:z-0 md:translate-x-0 md:shrink-0 ${
+          isSidebarOpen ? "is-open translate-x-0" : "-translate-x-full"
+        }` }
       >
         <Sidebar />
       </div>
 
       {/* Search header and the inbox list / reader workspace. */}
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-white">
+      <div className="mailbox-main flex min-w-0 flex-1 flex-col overflow-hidden bg-white">
         <Header />
         <main className="min-h-0 flex-1 overflow-hidden">
           <Outlet />
