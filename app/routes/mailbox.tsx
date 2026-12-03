@@ -49,7 +49,7 @@ export default function MailboxRoute() {
       {/* Mobile sidebar overlay backdrop. */}
       {isSidebarOpen && (
         <div
-          className="fixed inset-0 z-30 bg-slate-950/25 backdrop-blur-[1px] md:hidden"
+          className="mobile-sidebar-backdrop fixed inset-0 z-30 bg-slate-950/25 backdrop-blur-[1px] md:hidden"
           onClick={closeSidebar}
           onKeyDown={(e) => e.key === "Escape" && closeSidebar()}
           role="button"
