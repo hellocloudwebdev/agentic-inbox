@@ -20,6 +20,7 @@ const mockStub = {
 	moveEmail: vi.fn(),
 	countEmails: vi.fn(),
 	countSearchResults: vi.fn(),
+	checkSendRateLimit: vi.fn(async () => null),
 };
 
 vi.mock("../workers/lib/email-helpers", () => ({
@@ -45,6 +46,7 @@ vi.mock("../workers/email-sender", () => ({
 }));
 
 const { generateForRole } = await import("../workers/lib/llm/run");
+const { sendEmail } = await import("../workers/email-sender");
 const mockGenerateForRole = vi.mocked(generateForRole);
 
 const {
@@ -54,6 +56,8 @@ const {
 	toolMarkEmailRead,
 	toolMoveEmail,
 	toolSearchEmails,
+	toolSendEmail,
+	toolSendReply,
 	toolUpdateDraft,
 } = await import("../workers/lib/tools");
 const { verifyDraft, verifyDraftDetailed, isPromptInjection } = await import("../workers/lib/ai");
@@ -303,6 +307,46 @@ describe("toolDraftReply verifier resilience", () => {
 
 		expect(result).toMatchObject({ status: "draft_saved" });
 		expect(mockGenerateForRole).not.toHaveBeenCalled();
+	});
+});
+
+
+describe("send tools survive AI verifier outages", () => {
+	const bodyHtml = "<p>This is a valid test email body that is longer than twenty characters.</p>";
+
+	it("sends a new email with the original body when the AI verifier is unavailable", async () => {
+		mockGenerateForRole.mockRejectedValue(new Error("verifier provider unavailable"));
+		vi.mocked(sendEmail).mockResolvedValue(undefined as never);
+
+		const result = await toolSendEmail(env, mailboxId, {
+			to: "recipient@example.com",
+			subject: "Test",
+			bodyHtml,
+		});
+
+		expect(result).toMatchObject({ status: "sent", warning: expect.stringContaining("verification was unavailable") });
+		expect(sendEmail).toHaveBeenCalledWith(env, expect.objectContaining({ html: bodyHtml }));
+		expect(mockStub.createEmail).toHaveBeenCalledWith("sent", expect.objectContaining({ body: bodyHtml }), []);
+	});
+
+	it("sends a reply with the original body when the AI verifier is unavailable", async () => {
+		mockGenerateForRole.mockRejectedValue(new Error("verifier provider unavailable"));
+		mockStub.getEmail.mockResolvedValue({
+			id: "orig", thread_id: "thread-1", date: "2026-01-01",
+			sender: "sender@example.com", body: "<p>Original message</p>",
+		});
+		vi.mocked(sendEmail).mockResolvedValue(undefined as never);
+
+		const result = await toolSendReply(env, mailboxId, {
+			originalEmailId: "orig",
+			to: "recipient@example.com",
+			subject: "Re: Test",
+			bodyHtml,
+		});
+
+		expect(result).toMatchObject({ status: "sent", warning: expect.stringContaining("verification was unavailable") });
+		expect(sendEmail).toHaveBeenCalledWith(env, expect.objectContaining({ html: bodyHtml }));
+		expect(mockStub.createEmail).toHaveBeenCalledWith("sent", expect.objectContaining({ body: bodyHtml }), []);
 	});
 });
 
