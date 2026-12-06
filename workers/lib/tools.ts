@@ -472,11 +472,19 @@ export async function toolSendReply(
 	if (!fromDomain) throw new Error("Invalid mailbox email address");
 	const { messageId, outgoingMessageId } = generateMessageId(fromDomain);
 
-	// Verify and append quoted original message
-	const sanitizedBody = await verifyDraft(env, params.bodyHtml);
-	if (!sanitizedBody) {
-		return { error: "Draft verification failed — refusing to send unverified content. Please try again." };
+	// Verify the reply. If the AI verifier is unavailable, preserve the
+	// explicitly approved body rather than silently blocking SMTP delivery.
+	// The verifier is a content-quality check, not the mailbox authorization gate.
+	const verification = await verifyDraftDetailed(env, params.bodyHtml, {
+		fallbackToOriginalOnFailure: true,
+	});
+	const sanitizedBody = verification.body;
+	if (!sanitizedBody.trim()) {
+		return { error: "Cannot send an empty email body." };
 	}
+	const verificationWarning = verification.verified
+		? undefined
+		: "AI draft verification was unavailable; the original body was sent unchanged. Check the configured verifier model/provider.";
 	const quotedBlock = buildQuotedReplyBlock({
 		date: originalEmail.date,
 		sender: originalEmail.sender || params.to,
@@ -525,11 +533,11 @@ export async function toolSendReply(
 			status: "sent",
 			messageId,
 			message: `Reply sent to ${params.to}`,
-			warning: "Zoho accepted the reply, but Agentic Inbox could not save its Sent copy. Do not resend.",
+			warning: [verificationWarning, "Zoho accepted the reply, but Agentic Inbox could not save its Sent copy. Do not resend."].filter(Boolean).join(" "),
 		};
 	}
 
-	return { status: "sent", messageId, message: `Reply sent to ${params.to}` };
+	return { status: "sent", messageId, message: `Reply sent to ${params.to}`, ...(verificationWarning ? { warning: verificationWarning } : {}) };
 }
 
 // ── send_email ─────────────────────────────────────────────────────
@@ -558,10 +566,19 @@ export async function toolSendEmail(
 	if (!fromDomain) throw new Error("Invalid mailbox email address");
 	const { messageId, outgoingMessageId } = generateMessageId(fromDomain);
 
-	const sanitizedBody = await verifyDraft(env, params.bodyHtml);
-	if (!sanitizedBody) {
-		return { error: "Draft verification failed — refusing to send unverified content. Please try again." };
+	// Keep verification fail-closed for malformed/empty content, but do not
+	// make SMTP availability depend on the optional AI proofreader. A human-
+	// initiated send is already gated by mailbox permissions and rate limits.
+	const verification = await verifyDraftDetailed(env, params.bodyHtml, {
+		fallbackToOriginalOnFailure: true,
+	});
+	const sanitizedBody = verification.body;
+	if (!sanitizedBody.trim()) {
+		return { error: "Cannot send an empty email body." };
 	}
+	const verificationWarning = verification.verified
+		? undefined
+		: "AI draft verification was unavailable; the original body was sent unchanged. Check the configured verifier model/provider.";
 
 	try {
 		await sendEmail(env, {
@@ -600,9 +617,9 @@ export async function toolSendEmail(
 			status: "sent",
 			messageId,
 			message: `Email sent to ${params.to}`,
-			warning: "Zoho accepted the email, but Agentic Inbox could not save its Sent copy. Do not resend.",
+			warning: [verificationWarning, "Zoho accepted the email, but Agentic Inbox could not save its Sent copy. Do not resend."].filter(Boolean).join(" "),
 		};
 	}
 
-	return { status: "sent", messageId, message: `Email sent to ${params.to}` };
+	return { status: "sent", messageId, message: `Email sent to ${params.to}`, ...(verificationWarning ? { warning: verificationWarning } : {}) };
 }
