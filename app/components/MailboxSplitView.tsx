@@ -22,9 +22,9 @@ export default function MailboxSplitView({
   return (
     <div className="flex h-full min-h-0 min-w-0 overflow-hidden bg-white">
       <div
-        className={`flex min-w-0 shrink-0 flex-col bg-white ${
+        className={`mailbox-split-list flex min-w-0 shrink-0 flex-col bg-white ${
           isPanelOpen
-            ? "hidden md:flex md:w-[42%] md:border-r md:border-[#e7eaf0] lg:w-[360px] xl:w-[390px]"
+            ? "mobile-list-hidden hidden md:flex md:w-[42%] md:border-r md:border-[#e7eaf0] lg:w-[360px] xl:w-[390px]"
             : "w-full"
         }`}
       >
@@ -32,7 +32,7 @@ export default function MailboxSplitView({
       </div>
 
       {isPanelOpen && (
-        <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden bg-white md:w-auto">
+        <div className="mailbox-reading-panel flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden bg-white md:w-auto">
           {isComposing && !selectedEmailId ? (
             <ComposePanel />
           ) : isComposing && selectedEmailId ? (

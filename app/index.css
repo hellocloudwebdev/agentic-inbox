@@ -214,3 +214,128 @@ select {
     scroll-margin-bottom: 6rem;
   }
 }
+
+
+/* Touch-first devices can report a desktop-width layout viewport (for example
+   when Android Chrome's Desktop site mode is enabled). Keep the app genuinely
+   usable on phones regardless of that browser setting. */
+@media (pointer: coarse) and (hover: none) {
+  html,
+  body,
+  #root {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .workspace-rail {
+    display: none !important;
+  }
+
+  .mailbox-sidebar-drawer {
+    position: fixed !important;
+    inset: 0 auto 0 0 !important;
+    z-index: 50 !important;
+    width: min(288px, 86vw) !important;
+    max-width: 86vw !important;
+    transform: translateX(-105%) !important;
+    transition: transform 220ms cubic-bezier(.2,.8,.2,1) !important;
+    box-shadow: none;
+  }
+
+  .mailbox-sidebar-drawer.is-open {
+    transform: translateX(0) !important;
+    box-shadow: 18px 0 48px rgb(20 35 28 / 14%);
+  }
+
+  .mobile-sidebar-backdrop {
+    display: block !important;
+    z-index: 40 !important;
+  }
+
+  .mailbox-main {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .mobile-account-switcher,
+  .mobile-folder-trigger {
+    display: flex !important;
+  }
+
+  .header-welcome {
+    display: none !important;
+  }
+
+  .mobile-search-field {
+    display: none !important;
+  }
+
+  .mobile-search-field.is-expanded {
+    display: flex !important;
+    position: absolute;
+    inset: 0;
+    z-index: 60;
+    max-width: none;
+    margin: 0;
+    padding: 0 12px;
+    background: white;
+  }
+
+  .mobile-search-field.is-expanded > button {
+    display: flex !important;
+  }
+
+  .mailbox-split-list {
+    width: 100% !important;
+    min-width: 0 !important;
+    flex: 1 1 100% !important;
+  }
+
+  .mailbox-split-list.mobile-list-hidden {
+    display: none !important;
+  }
+
+  .mailbox-reading-panel {
+    width: 100% !important;
+    min-width: 0 !important;
+    flex: 1 1 100% !important;
+  }
+
+  header {
+    min-height: 58px !important;
+    gap: 5px !important;
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+
+  header button {
+    min-width: 38px;
+    min-height: 38px;
+  }
+
+  .mailbox-split-list > div:first-child {
+    min-height: 64px;
+    padding: 12px 14px;
+  }
+
+  .mailbox-split-list [role="button"] {
+    min-height: 76px;
+    padding: 14px 13px;
+    gap: 11px;
+  }
+
+  .mailbox-split-list [role="button"] > div {
+    min-width: 0;
+  }
+
+  .mailbox-split-list [role="button"] span {
+    overflow-wrap: anywhere;
+  }
+
+  /* Reader and composer become full-screen destinations on phones. */
+  .mailbox-reading-panel {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}

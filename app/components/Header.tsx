@@ -113,7 +113,7 @@ export default function Header() {
     <header className="relative z-20 flex min-h-[60px] shrink-0 items-center gap-2 border-b border-[#e7eaf0] bg-white px-2.5 py-2 md:min-h-[68px] md:gap-5 md:px-5 md:py-2.5">
       {/* Mobile account switcher: the desktop app rail is replaced by this control. */}
       <div
-        className="relative z-50 shrink-0 md:hidden"
+        className="mobile-account-switcher relative z-50 shrink-0 md:hidden"
         onBlur={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
             setIsMailboxMenuOpen(false);
@@ -217,10 +217,10 @@ export default function Header() {
         icon={<ListIcon size={20} />}
         onClick={toggleSidebar}
         aria-label="Open folders"
-        className="md:hidden shrink-0"
+        className="mobile-folder-trigger md:hidden shrink-0"
       />
 
-      <div className="hidden min-w-[180px] shrink-0 sm:block">
+      <div className="header-welcome hidden min-w-[180px] shrink-0 sm:block">
         <h1 className="truncate text-[15px] font-semibold tracking-[-0.02em] text-[#202b3c]">
           Welcome back, {displayName}
         </h1>
@@ -232,8 +232,8 @@ export default function Header() {
       </div>
 
       <div
-        className={`mx-auto flex min-w-0 flex-1 items-center gap-2 sm:max-w-[620px] ${
-          isSearchExpanded ? "flex" : "hidden md:flex"
+        className={`mobile-search-field mx-auto flex min-w-0 flex-1 items-center gap-2 sm:max-w-[620px] ${
+          isSearchExpanded ? "is-expanded flex" : "hidden md:flex"
         }`}
       >
         <div className="relative min-w-0 flex-1">
