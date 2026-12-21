@@ -1,72 +1,95 @@
 {
-	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "agentic-inbox",
-	"compatibility_date": "2025-11-28",
-	"main": "./workers/app.ts",
-	"observability": {
-		"enabled": true
-	},
-	"compatibility_flags": [
-		"nodejs_compat"
-	],
-	"vars": {
-		// Only this verified Clerk Google account is authorized to access mailbox data.
-		"CLERK_PUBLISHABLE_KEY": "pk_test_cGVhY2VmdWwtZ29ibGluLTYxMDIuY2xlcmsuYWNjb3VudHMuZGV2JA",
-		"MCP_RESOURCE_URL": "https://agentic-inbox.hellocloud-webdev.workers.dev/mcp",
-		"CLERK_ALLOWED_EMAIL": "hellocloud.webdev@gmail.com",
-		// DATABASE_URL is set as a secret via `wrangler secret put DATABASE_URL` (or in .dev.vars for local dev).
-		"DOMAINS": "neerajsingh.me",
-		"EMAIL_ADDRESSES": [],
-		"ZOHO_SMTP_HOST": "smtp.zoho.in",
-		"ZOHO_SMTP_PORT": "587",
-		"ZOHO_SMTP_USERNAME": "mail@neerajsingh.me",
-		"ZOHO_SMTP_FROM_NAME": "Neeraj Singh"
-	},
-	"triggers": {
-		"crons": ["*/15 * * * *"]
-	},
-	"ai": {
-		"binding": "AI"
-	},
-	"durable_objects": {
-		"bindings": [
-			{
-				"name": "MAILBOX",
-				"class_name": "MailboxDO"
-			},
-			{
-				"name": "EMAIL_AGENT",
-				"class_name": "EmailAgent"
-			}
-		]
-	},
-	"migrations": [
-		{
-			"tag": "v1",
-			"new_sqlite_classes": [
-				"MailboxDO"
-			]
-		},
-		{
-			"tag": "v2",
-			"new_sqlite_classes": [
-				"EmailAgent"
-				]
-			},
-		{
-			"tag": "v3",
-			"new_sqlite_classes": [
-				"EmailMCP"
-			]
-		},
-		{
-			// EmailMCP was the pre-stateless MCP Durable Object; /mcp is served by
-			// the stateless Streamable HTTP handler only, so the dormant class is
-			// retired to eliminate its duplicate tool registrations.
-			"tag": "v4",
-			"deleted_classes": [
-				"EmailMCP"
-			]
-		}
-	]
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "agentic-inbox",
+  "main": "worker/src/index.ts",
+  "compatibility_date": "2026-12-20",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "containers": [
+    {
+      "class_name": "AgenticInboxContainer",
+      "scheduling_policy": "default",
+      "image": "./Dockerfile",
+      "instance_type": "basic",
+      "max_instances": 1,
+      "observability": {
+        "enabled": true
+      }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "AGENTIC_INBOX",
+        "class_name": "AgenticInboxContainer"
+      },
+      {
+        "name": "MAILBOX",
+        "class_name": "MailboxDO"
+      },
+      {
+        "name": "EMAIL_AGENT",
+        "class_name": "EmailAgent"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "MailboxDO"
+      ]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": [
+        "EmailAgent"
+      ]
+    },
+    {
+      "tag": "v3",
+      "new_sqlite_classes": [
+        "EmailMCP"
+      ]
+    },
+    {
+      "tag": "v4",
+      "deleted_classes": [
+        "EmailMCP"
+      ]
+    },
+    {
+      "tag": "v5",
+      "new_sqlite_classes": [
+        "AgenticInboxContainer"
+      ]
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "*/15 * * * *"
+    ]
+  },
+  "vars": {
+    "PORT": "8080",
+    "CLERK_PUBLISHABLE_KEY": "pk_test_cGVhY2VmdWwtZ29ibGluLTYxMDIuY2xlcmsuYWNjb3VudHMuZGV2JA",
+    "MCP_RESOURCE_URL": "https://agentic-inbox.hellocloud-webdev.workers.dev/mcp",
+    "CLERK_ALLOWED_EMAIL": "hellocloud.webdev@gmail.com",
+    "DOMAINS": "neerajsingh.me",
+    "EMAIL_ADDRESSES": [],
+    "ZOHO_SMTP_HOST": "smtp.zoho.in",
+    "ZOHO_SMTP_PORT": "587",
+    "ZOHO_SMTP_USERNAME": "mail@neerajsingh.me",
+    "ZOHO_SMTP_FROM_NAME": "Neeraj Singh"
+  }
 }

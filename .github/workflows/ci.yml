@@ -16,22 +16,27 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
         with:
-          node-version: 22
-          cache: npm
+          components: rustfmt, clippy
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Cache cargo artefacts
+        uses: Swatinem/rust-cache@v2
 
-      - name: Typecheck
-        run: npm run typecheck
+      - name: Check formatting
+        run: cargo fmt --check
 
-      - name: Run tests
-        run: npm test
+      - name: Check core library without server feature
+        run: cargo check --no-default-features
 
-      - name: Build
-        run: npm run build
+      - name: Lint
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test
+
+      - name: Build release
+        run: cargo build --release
