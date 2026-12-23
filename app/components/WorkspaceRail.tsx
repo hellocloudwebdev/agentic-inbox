@@ -61,7 +61,7 @@ export default function WorkspaceRail() {
   return (
     <aside
       aria-label="Workspace apps"
-      className="hidden md:flex h-full w-[64px] shrink-0 flex-col items-center border-r border-[#e7eaf0] bg-[#f8f9fc] py-3"
+      className="hidden md:flex h-full w-[64px] shrink-0 flex-col items-center border-r border-[#e7eae3] bg-[#f8f9fc] py-3"
     >
       <div
         className="relative z-50 mb-5"
@@ -83,7 +83,7 @@ export default function WorkspaceRail() {
           aria-expanded={isMailboxMenuOpen}
           title="Switch mailbox"
           onClick={() => setIsMailboxMenuOpen((open) => !open)}
-          className="group flex h-10 w-10 items-center justify-center rounded-xl bg-[#151923] text-white shadow-sm transition-transform hover:scale-[1.03] hover:bg-[#252c3b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8da0ff]"
+          className="group flex h-10 w-10 items-center justify-center rounded-xl bg-[#151923] text-white shadow-sm transition-transform hover:scale-[1.03] hover:bg-[#252c3b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#86a995]"
         >
           <EnvelopeSimpleIcon size={19} weight="fill" />
           <CaretDownIcon
@@ -100,10 +100,10 @@ export default function WorkspaceRail() {
             className="absolute left-12 top-0 z-[70] w-[286px] overflow-hidden rounded-2xl border border-[#e6e9ef] bg-white p-2 shadow-[0_18px_55px_rgba(24,35,56,0.18)]"
           >
             <div className="px-3 pb-2 pt-2">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#929bad]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#818b84]">
                 Switch mailbox
               </p>
-              <p className="mt-1 text-[12px] text-[#596579]">
+              <p className="mt-1 text-[12px] text-[#5e6962]">
                 Choose an email account
               </p>
             </div>
@@ -122,11 +122,11 @@ export default function WorkspaceRail() {
                     onClick={() => switchMailbox(account.id)}
                     className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
                       active
-                        ? "bg-[#eef2ff] text-[#3349bc]"
-                        : "text-[#344054] hover:bg-[#f5f7fa]"
+                        ? "bg-[#edf4ef] text-[#456b56]"
+                        : "text-[#344139] hover:bg-[#f5f7f4]"
                     }`}
                   >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#e7edf8] text-sm font-semibold text-[#456184]">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#edf4ef] text-sm font-semibold text-[#456b56]">
                       {(name?.trim().charAt(0) || "?").toUpperCase()}
                     </span>
                     <span className="min-w-0 flex-1">
@@ -142,19 +142,19 @@ export default function WorkspaceRail() {
                 );
               })}
               {accounts.length === 0 && (
-                <p className="px-3 py-4 text-[12px] text-[#929bad]">
+                <p className="px-3 py-4 text-[12px] text-[#818b84]">
                   No mailboxes are available yet.
                 </p>
               )}
             </div>
-            <div className="mt-2 border-t border-[#edf0f4] px-3 pt-2">
+            <div className="mt-2 border-t border-[#edf0e9] px-3 pt-2">
               <button
                 type="button"
                 onClick={() => {
                   setIsMailboxMenuOpen(false);
                   navigate("/");
                 }}
-                className="w-full rounded-lg px-2 py-2 text-left text-[12px] font-medium text-[#657187] transition-colors hover:bg-[#f5f7fa] hover:text-[#263248]"
+                className="w-full rounded-lg px-2 py-2 text-left text-[12px] font-medium text-[#657187] transition-colors hover:bg-[#f5f7f4] hover:text-[#263248]"
               >
                 Manage mailboxes
               </button>
@@ -171,7 +171,7 @@ export default function WorkspaceRail() {
             to={mailboxId ? `/mailbox/${mailboxId}/emails/inbox` : "/"}
             aria-label="Mail"
             className={({ isActive }) =>
-              `${itemClass} ${isActive && !location.pathname.includes("/settings") ? "bg-[#e8edff] text-[#5366d8]" : "text-[#768197] hover:bg-white hover:text-[#344054]"}`
+              `${itemClass} ${isActive && !location.pathname.includes("/settings") ? "bg-[#edf4ef] text-[#456b56]" : "text-[#768197] hover:bg-white hover:text-[#344139]"}`
             }
           >
             <EnvelopeSimpleIcon size={20} weight="regular" />
@@ -183,7 +183,7 @@ export default function WorkspaceRail() {
             type="button"
             aria-label="Compose email"
             onClick={() => startCompose()}
-            className={`${itemClass} bg-[#168fe3] text-white shadow-sm hover:bg-[#087fd0]`}
+            className={`${itemClass} bg-[#557c68] text-white shadow-sm hover:bg-[#456b56]`}
           >
             <PlusIcon size={21} weight="bold" />
           </button>
@@ -195,7 +195,7 @@ export default function WorkspaceRail() {
             aria-label={isAgentPanelOpen ? "Hide AI assistant" : "Show AI assistant"}
             aria-pressed={isAgentPanelOpen}
             onClick={toggleAgentPanel}
-            className={`${itemClass} ${isAgentPanelOpen ? "bg-[#e8edff] text-[#5366d8]" : "text-[#768197] hover:bg-white hover:text-[#344054]"}`}
+            className={`${itemClass} ${isAgentPanelOpen ? "bg-[#edf4ef] text-[#456b56]" : "text-[#768197] hover:bg-white hover:text-[#344139]"}`}
           >
             <RobotIcon size={20} weight={isAgentPanelOpen ? "fill" : "regular"} />
           </button>
@@ -208,7 +208,7 @@ export default function WorkspaceRail() {
             to={mailboxId ? `/mailbox/${mailboxId}/settings` : "/"}
             aria-label="Settings"
             className={({ isActive }) =>
-              `${itemClass} ${isActive || location.pathname.includes("/settings") ? "bg-[#e8edff] text-[#5366d8]" : "text-[#768197] hover:bg-white hover:text-[#344054]"}`
+              `${itemClass} ${isActive || location.pathname.includes("/settings") ? "bg-[#edf4ef] text-[#456b56]" : "text-[#768197] hover:bg-white hover:text-[#344139]"}`
             }
           >
             <GearSixIcon size={20} weight="regular" />

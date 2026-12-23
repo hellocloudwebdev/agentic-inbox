@@ -42,7 +42,7 @@ export default function MailboxRoute() {
   }, [mailboxId, closeComposeModal, closePanel, closeSidebar]);
 
   return (
-    <div className="flex h-[100dvh] min-h-[100svh] overflow-hidden bg-[#f6f7fb]">
+    <div className="flex h-[100dvh] min-h-[100svh] overflow-hidden bg-[#f5f6f2]">
       {/* Compact app rail: desktop only. */}
       <WorkspaceRail />
 
@@ -78,7 +78,7 @@ export default function MailboxRoute() {
       {/* AI agent is a side panel on desktop and a full-screen workspace on phones. */}
       {isAgentPanelOpen && (
         <>
-          <div className="hidden w-[360px] shrink-0 flex-col overflow-hidden border-l border-[#e7eaf0] bg-white lg:flex">
+          <div className="hidden w-[360px] shrink-0 flex-col overflow-hidden border-l border-[#e7eae3] bg-white lg:flex">
             <AgentSidebar />
           </div>
           <section
@@ -87,16 +87,16 @@ export default function MailboxRoute() {
             aria-label="AI assistant"
             className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-white lg:hidden"
           >
-            <div className="flex h-14 shrink-0 items-center justify-between border-b border-[#e7eaf0] px-4">
+            <div className="flex h-14 shrink-0 items-center justify-between border-b border-[#e7eae3] px-4">
               <div className="min-w-0">
-                <h2 className="text-sm font-semibold text-[#202b3c]">AI assistant</h2>
-                <p className="text-[11px] text-[#929bad]">Your inbox copilot</p>
+                <h2 className="text-sm font-semibold text-[#202b27]">AI assistant</h2>
+                <p className="text-[11px] text-[#818b84]">Your inbox copilot</p>
               </div>
               <button
                 type="button"
                 onClick={toggleAgentPanel}
                 aria-label="Close AI assistant"
-                className="flex h-10 w-10 items-center justify-center rounded-xl text-[#667085] transition-colors hover:bg-[#f2f4f7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9bb8fa]"
+                className="flex h-10 w-10 items-center justify-center rounded-xl text-[#667169] transition-colors hover:bg-[#f1f4f0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9bb8fa]"
               >
                 <XIcon size={20} />
               </button>

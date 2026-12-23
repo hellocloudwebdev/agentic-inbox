@@ -110,7 +110,7 @@ export default function Header() {
   const isSettingsActive = location.pathname.includes("/settings");
 
   return (
-    <header className="relative z-20 flex min-h-[60px] shrink-0 items-center gap-2 border-b border-[#e7eaf0] bg-white px-2.5 py-2 md:min-h-[68px] md:gap-5 md:px-5 md:py-2.5">
+    <header className="relative z-20 flex min-h-[60px] shrink-0 items-center gap-2 border-b border-[#e7eae3] bg-white px-2.5 py-2 md:min-h-[68px] md:gap-5 md:px-5 md:py-2.5">
       {/* Mobile account switcher: the desktop app rail is replaced by this control. */}
       <div
         className="relative z-50 shrink-0 md:hidden"
@@ -130,7 +130,7 @@ export default function Header() {
           aria-expanded={isMailboxMenuOpen}
           title="Switch mailbox"
           onClick={() => setIsMailboxMenuOpen((open) => !open)}
-          className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-[#151923] text-white shadow-sm transition-colors hover:bg-[#252c3b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8da0ff]"
+          className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-[#151923] text-white shadow-sm transition-colors hover:bg-[#252c3b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#86a995]"
         >
           <EnvelopeSimpleIcon size={19} weight="fill" />
           <CaretDownIcon
@@ -147,10 +147,10 @@ export default function Header() {
             className="absolute left-0 top-12 z-[80] w-[min(290px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-[#e6e9ef] bg-white p-2 shadow-[0_18px_55px_rgba(24,35,56,0.18)]"
           >
             <div className="px-3 pb-2 pt-2">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#929bad]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#818b84]">
                 Switch mailbox
               </p>
-              <p className="mt-1 text-[12px] text-[#596579]">
+              <p className="mt-1 text-[12px] text-[#5e6962]">
                 Choose an email account
               </p>
             </div>
@@ -169,11 +169,11 @@ export default function Header() {
                     onClick={() => switchMailbox(account.id)}
                     className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
                       active
-                        ? "bg-[#eef2ff] text-[#3349bc]"
-                        : "text-[#344054] hover:bg-[#f5f7fa]"
+                        ? "bg-[#edf4ef] text-[#456b56]"
+                        : "text-[#344139] hover:bg-[#f5f7f4]"
                     }`}
                   >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#e7edf8] text-sm font-semibold text-[#456184]">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#edf4ef] text-sm font-semibold text-[#456b56]">
                       {name.trim().charAt(0).toUpperCase()}
                     </span>
                     <span className="min-w-0 flex-1">
@@ -189,19 +189,19 @@ export default function Header() {
                 );
               })}
               {accounts.length === 0 && (
-                <p className="px-3 py-4 text-[12px] text-[#929bad]">
+                <p className="px-3 py-4 text-[12px] text-[#818b84]">
                   No mailboxes are available yet.
                 </p>
               )}
             </div>
-            <div className="mt-2 border-t border-[#edf0f4] px-3 pt-2">
+            <div className="mt-2 border-t border-[#edf0e9] px-3 pt-2">
               <button
                 type="button"
                 onClick={() => {
                   setIsMailboxMenuOpen(false);
                   navigate("/");
                 }}
-                className="min-h-10 w-full rounded-lg px-2 py-2 text-left text-[12px] font-medium text-[#657187] transition-colors hover:bg-[#f5f7fa] hover:text-[#263248]"
+                className="min-h-10 w-full rounded-lg px-2 py-2 text-left text-[12px] font-medium text-[#657187] transition-colors hover:bg-[#f5f7f4] hover:text-[#263248]"
               >
                 Manage mailboxes
               </button>
@@ -221,7 +221,7 @@ export default function Header() {
       />
 
       <div className="hidden min-w-[180px] shrink-0 sm:block">
-        <h1 className="truncate text-[15px] font-semibold tracking-[-0.02em] text-[#202b3c]">
+        <h1 className="truncate text-[15px] font-semibold tracking-[-0.02em] text-[#202b27]">
           Welcome back, {displayName}
         </h1>
         <p className="mt-0.5 text-[11px] text-[#8a94a6]">
@@ -252,13 +252,13 @@ export default function Header() {
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             onKeyDown={handleKeyDown}
-            className="block h-10 w-full min-w-0 rounded-[11px] border border-[#e1e5ec] bg-white pl-10 pr-10 text-[13px] font-normal leading-none text-[#344054] outline-none transition-[border-color,box-shadow] placeholder:text-[#929bad] hover:border-[#cfd6e1] focus:border-[#75a0fb] focus:ring-[3px] focus:ring-[#e9f0ff]"
+            className="block h-10 w-full min-w-0 rounded-[11px] border border-[#e1e5ec] bg-white pl-10 pr-10 text-[13px] font-normal leading-none text-[#344139] outline-none transition-[border-color,box-shadow] placeholder:text-[#818b84] hover:border-[#cfd6e1] focus:border-[#75a0fb] focus:ring-[3px] focus:ring-[#e9f0ff]"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={clearSearch}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#929bad] transition-colors hover:bg-[#f1f4f8] hover:text-[#344054] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9bb8fa]"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#818b84] transition-colors hover:bg-[#f1f4f8] hover:text-[#344139] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9bb8fa]"
               aria-label="Clear search"
             >
               <XIcon size={14} />

@@ -24,7 +24,7 @@ export default function MailboxSplitView({
       <div
         className={`flex min-w-0 shrink-0 flex-col bg-white ${
           isPanelOpen
-            ? "hidden md:flex md:w-[42%] md:border-r md:border-[#e7eaf0] lg:w-[360px] xl:w-[390px]"
+            ? "hidden md:flex md:w-[42%] md:border-r md:border-[#e7eae3] lg:w-[360px] xl:w-[390px]"
             : "w-full"
         }`}
       >
@@ -38,7 +38,7 @@ export default function MailboxSplitView({
           ) : isComposing && selectedEmailId ? (
             <div className="flex h-full min-h-0 flex-col overflow-y-auto overscroll-contain">
               <ComposePanel />
-              <div className="border-t border-[#e7eaf0]">
+              <div className="border-t border-[#e7eae3]">
                 <EmailPanel emailId={selectedEmailId} />
               </div>
             </div>

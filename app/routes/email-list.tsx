@@ -298,12 +298,12 @@ export default function EmailListRoute() {
       selectedEmailId={selectedEmailId}
       isComposing={isComposing}
     >
-      <div className="flex shrink-0 items-center justify-between border-b border-[#edf0f4] px-4 py-4 md:px-5">
+      <div className="flex shrink-0 items-center justify-between border-b border-[#edf0e9] px-4 py-4 md:px-5">
         <div className="min-w-0">
-          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[#202b3c]">
+          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[#202b27]">
             {folderName}
           </h2>
-          <p className="mt-0.5 text-[11px] text-[#929bad]">
+          <p className="mt-0.5 text-[11px] text-[#818b84]">
             {totalCount.toLocaleString()} conversation{totalCount !== 1 ? "s" : ""}
           </p>
         </div>
@@ -364,7 +364,7 @@ export default function EmailListRoute() {
                       handleRowClick(email);
                     }
                   }}
-                  className={`group relative flex w-full cursor-pointer items-start gap-3 border-b border-[#edf0f4] border-l-[3px] px-3 py-3.5 text-left transition-colors sm:px-3.5 md:px-4 ${
+                  className={`group relative flex w-full cursor-pointer items-start gap-3 border-b border-[#edf0e9] border-l-[3px] px-3 py-3.5 text-left transition-colors sm:px-3.5 md:px-4 ${
                     isSelected
                       ? "border-l-[#668b73] bg-[#f1f6f1]"
                       : "border-l-transparent hover:bg-[#f8faf7]"
@@ -383,7 +383,7 @@ export default function EmailListRoute() {
                         className={`min-w-0 flex-1 truncate text-[12px] ${
                           unread
                             ? "font-semibold text-[#26352d]"
-                            : "font-medium text-[#596579]"
+                            : "font-medium text-[#5e6962]"
                         }`}
                       >
                         {participant}
@@ -405,7 +405,7 @@ export default function EmailListRoute() {
                           </span>
                         </Tooltip>
                       )}
-                      <span className="shrink-0 text-[10px] text-[#9aa3b2]">
+                      <span className="shrink-0 text-[10px] text-[#929b94]">
                         {formatListDate(email.date)}
                       </span>
                     </div>
@@ -413,13 +413,13 @@ export default function EmailListRoute() {
                       className={`mt-1 truncate text-[12px] ${
                         unread
                           ? "font-semibold text-[#34443b]"
-                          : "font-medium text-[#596579]"
+                          : "font-medium text-[#5e6962]"
                       }`}
                     >
                       {email.subject || "(no subject)"}
                     </div>
                     {snippet && (
-                      <p className="mt-1 line-clamp-2 text-[11px] leading-[1.45] text-[#929bad]">
+                      <p className="mt-1 line-clamp-2 text-[11px] leading-[1.45] text-[#818b84]">
                         {snippet}
                       </p>
                     )}
@@ -500,7 +500,7 @@ export default function EmailListRoute() {
                           <button
                             type="button"
                             role="menuitem"
-                            className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-[13px] text-[#344054] hover:bg-[#f5f7fa]"
+                            className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-[13px] text-[#344139] hover:bg-[#f5f7f4]"
                             onClick={(e) => {
                               e.stopPropagation();
                               if (mailboxId) {
@@ -543,7 +543,7 @@ export default function EmailListRoute() {
       </div>
 
       {totalCount > PAGE_SIZE && (
-        <div className="flex shrink-0 justify-center border-t border-[#edf0f4] py-3">
+        <div className="flex shrink-0 justify-center border-t border-[#edf0e9] py-3">
           <Pagination
             page={page}
             setPage={setPage}
